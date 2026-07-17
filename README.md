@@ -5,7 +5,7 @@ selective EUR/USD strategy can produce positive expected value **after** spread,
 financing, uncertainty, and risk limits. It does not promise profit and it is not allowed to trade
 live in this phase.
 
-## Current checkpoint: Foundation 0.2
+## Current checkpoint: Foundation 0.3
 
 This repository currently contains:
 
@@ -19,17 +19,22 @@ This repository currently contains:
 - fail-closed checks for stale or future data, spread, source health, duplicates, gaps,
   regressions, source order, and conflicting feeds;
 - a pinned golden fixture that proves data quality and deterministic replay end to end;
+- a deterministic event-driven simulator with side-correct bid/ask fills;
+- explicit spread, seeded slippage, commission, financing, latency, rejection, and gap costs;
+- maximum-position, daily-loss, and emergency-flat risk states;
+- honest no-trade, momentum, mean-reversion, and breakout baselines;
+- exact gross-to-net P&L reconciliation and pinned simulation audit hashes;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
-  and evidence-gate views;
+  simulator, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
 
-There are no broker credentials, orders, strategies, predictive models, live data, or live-money
-capabilities. The frontend uses visibly labeled synthetic demonstration data and has no backend
-execution path.
+There are no broker credentials, executable orders, predictive models, live data, or live-money
+capabilities. Simulation orders exist only as immutable research messages. The frontend uses
+visibly labeled, engine-generated synthetic results and has no backend execution path.
 
 ## The beginner explanation
 
-Before KAIROS can learn anything, it needs a trustworthy way to answer three questions:
+Before KAIROS can learn anything, it needs trustworthy answers to five questions:
 
 1. **What exactly did the system receive?** The contracts define valid records.
 2. **When was that information actually available?** `available_time` prevents future information
@@ -38,6 +43,8 @@ Before KAIROS can learn anything, it needs a trustworthy way to answer three que
    manifest provide an audit trail.
 4. **Will the same history always replay the same way?** The replay engine sorts events by a fixed
    rule and produces an audit hash.
+5. **Does an apparent gain survive realistic execution costs and risk limits?** The simulator uses
+   executable bid/ask prices, attributes costs, and can reject or forcibly flatten exposure.
 
 If these foundations are wrong, even an excellent-looking AI backtest can be fake.
 
@@ -46,6 +53,7 @@ If these foundations are wrong, even an excellent-looking AI backtest can be fak
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/) for the isolated environment
 - Git
+- Node.js 22+ for the local research console
 
 ## Setup on Windows PowerShell
 
@@ -57,6 +65,7 @@ uv run ruff check .
 uv run mypy
 uv run pytest
 uv run python scripts/demo_replay.py
+uv run python scripts/demo_simulator.py
 cd frontend
 npm install
 npm run dev
@@ -78,6 +87,7 @@ uv run ruff check .
 uv run mypy
 uv run pytest
 uv run python scripts/demo_replay.py
+uv run python scripts/demo_simulator.py
 cd frontend
 npm install
 npm run dev
@@ -115,7 +125,18 @@ uv run python scripts/validate_dataset.py \
 ```
 
 A zero exit code and `"passed": true` mean the configured data-quality checks passed. This does not
-mean a strategy or model is profitable; neither exists yet.
+mean a strategy or model is profitable.
+
+## Run the cost-aware golden scenario
+
+```bash
+uv run python scripts/demo_simulator.py
+```
+
+The demonstration compares four non-AI controls on eight synthetic quotes. The expected output
+contains both gains and losses. Its purpose is to verify execution accounting, deterministic audit
+hashes, and transparent cost attribution—not to estimate future returns. See
+`docs/SIMULATOR_ASSUMPTIONS.md` for the exact rules and current limitations.
 
 ## Safety boundary
 
@@ -125,7 +146,7 @@ The following are prohibited until separate, reviewed work packages authorize th
 - code that submits, modifies, or cancels orders;
 - martingale, grid recovery, averaging down, or leverage escalation;
 - AI/LLM output connected directly to execution;
-- model development before the cost simulator and leakage tests pass;
+- model promotion before leakage, walk-forward, and adverse-cost tests pass;
 - claims of guaranteed returns, near-zero loss, or a proven edge.
 
 `KAIROS_LIVE_TRADING_ENABLED=false` is documentary in this checkpoint because no execution code
@@ -138,6 +159,7 @@ and broker configuration—not only an environment variable.
 src/kairos/contracts/  strict versioned data and decision messages
 src/kairos/data/       storage, adapters, manifests, and quality gates
 src/kairos/replay/     deterministic logical clock and replay engine
+src/kairos/simulator/  order, fill, cost, risk, and baseline simulation
 tests/                 invariant, ordering, hashing, and safety tests
 scripts/               money-free local demonstrations
 docs/adr/              architecture decisions and non-negotiable boundaries
@@ -146,6 +168,7 @@ frontend/              local research console using synthetic UI data
 
 ## Next approved phase
 
-Checkpoint 0.3 will add a cost-aware simulator with side-correct bid/ask fills, spread, slippage,
-commission, financing, rejection, latency, and hard loss-state scenarios. It will still have no live
-trading and will start with honest non-AI baselines.
+Checkpoint 0.4 will add leakage-safe features and labels, purged walk-forward evaluation, nested
+tuning, calibration, adverse-cost and regime reporting, an untouched final holdout, and a complete
+trial registry. Real performance research will require licensed, point-in-time historical data; the
+current synthetic fixtures cannot establish an edge.

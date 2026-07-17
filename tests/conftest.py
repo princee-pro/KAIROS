@@ -23,8 +23,9 @@ def quote_factory():
         instrument: str = "EUR_USD",
         tradeable: bool = True,
         source_status: SourceStatus = SourceStatus.HEALTHY,
+        timestamp: datetime | None = None,
     ) -> MarketQuoteV1:
-        event_time = datetime(2026, 7, 15, 10, 0, second, tzinfo=UTC)
+        event_time = timestamp or datetime(2026, 7, 15, 10, 0, second, tzinfo=UTC)
         received_time = event_time.replace(microsecond=1_000)
         available_time = event_time.replace(microsecond=available_offset_ms * 1_000)
         return MarketQuoteV1(

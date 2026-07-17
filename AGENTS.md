@@ -8,8 +8,8 @@ without valid out-of-sample evidence.
 
 ## Current boundary
 
-- Foundation 0.2 contains contracts, deterministic replay, trustworthy-data components, and a local
-  synthetic-data research console.
+- Foundation 0.3 contains contracts, deterministic replay, trustworthy-data components, a
+  cost-aware money-free simulator, transparent baselines, and a local research console.
 - Do not add broker credentials, account identifiers, broker connectivity, or code that submits,
   modifies, or cancels an order.
 - Do not connect an LLM or predictive model to execution.
@@ -46,7 +46,7 @@ npm run build
 
 ## Next approved checkpoint
 
-Checkpoint 0.3 is a money-free cost-aware simulator. Implement side-correct bid/ask fills, spread,
-slippage, commission, financing, rejection, latency, risk sizing, and hard loss-state scenarios.
-Compare no-trade, simple momentum, mean-reversion, and breakout baselines before adding AI. Stop and
-report honestly if no robust after-cost edge appears.
+Checkpoint 0.4 is walk-forward research. Add executable labels, leakage-safe features, purged and
+embargoed folds, nested tuning, an untouched final holdout, calibration, regime analysis, adverse
+cost scenarios, and a trial registry. Do not promote a model unless it beats no-trade and transparent
+baselines after costs across credible out-of-sample regimes.

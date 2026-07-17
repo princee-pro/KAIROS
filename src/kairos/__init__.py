@@ -7,6 +7,7 @@ from kairos.contracts import (
     SignalEnvelopeV1,
 )
 from kairos.replay import ReplayClock, ReplayEngine
+from kairos.simulator import SimulationConfigV1, SimulationEngine
 
 __all__ = [
     "EconomicReleaseV1",
@@ -15,6 +16,8 @@ __all__ = [
     "ReplayEngine",
     "RiskDecisionV1",
     "SignalEnvelopeV1",
+    "SimulationConfigV1",
+    "SimulationEngine",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

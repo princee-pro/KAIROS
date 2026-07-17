@@ -1,6 +1,7 @@
 import {
   Activity,
   ArrowUpRight,
+  BarChart3,
   BookOpenCheck,
   Check,
   ChevronDown,
@@ -23,6 +24,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import simulationResults from "./data/simulation-results.json";
 
 type View = "overview" | "quality" | "replay" | "risk" | "gates";
 
@@ -34,7 +36,7 @@ const navigation: Array<{
   { id: "overview", label: "Overview", icon: CircleGauge },
   { id: "quality", label: "Data quality", icon: Database },
   { id: "replay", label: "Replay audit", icon: TimerReset },
-  { id: "risk", label: "Risk lab", icon: ShieldCheck },
+  { id: "risk", label: "Simulator", icon: ShieldCheck },
   { id: "gates", label: "Research gates", icon: BookOpenCheck },
 ];
 
@@ -61,8 +63,8 @@ const qualityChecks = [
 
 const gates = [
   { title: "Contracts & replay", subtitle: "Checkpoint 0.1", progress: 100, state: "Passed" },
-  { title: "Raw data & quality", subtitle: "Checkpoint 0.2", progress: 92, state: "Verifying" },
-  { title: "Cost-aware simulator", subtitle: "Checkpoint 0.3", progress: 0, state: "Locked" },
+  { title: "Raw data & quality", subtitle: "Checkpoint 0.2", progress: 100, state: "Passed" },
+  { title: "Cost-aware simulator", subtitle: "Checkpoint 0.3", progress: 100, state: "Passed" },
   { title: "Walk-forward research", subtitle: "Checkpoint 0.4", progress: 0, state: "Locked" },
   { title: "Paper production", subtitle: "Checkpoint 0.5", progress: 0, state: "Locked" },
 ];
@@ -142,7 +144,7 @@ function Overview() {
       <section className="metric-grid" aria-label="System metrics">
         <MetricCard icon={Fingerprint} label="Data integrity" value="Verified" note="Hash chain intact" />
         <MetricCard icon={TimerReset} label="Replay events" value="3" note="Golden fixture" tone="slate" />
-        <MetricCard icon={Radar} label="Predictive model" value="Not started" note="Correctly gated" tone="amber" />
+        <MetricCard icon={Radar} label="Cost simulator" value="Verified" note="4 honest baselines" />
         <MetricCard icon={ShieldX} label="Live execution" value="Disabled" note="No broker connection" tone="slate" />
       </section>
 
@@ -191,8 +193,8 @@ function Overview() {
         </article>
 
         <article className="panel gate-panel">
-          <div className="panel-heading compact"><div><span className="eyebrow">Evidence gates</span><h2>Development progress</h2></div><span className="completion">38%</span></div>
-          <div className="big-progress"><span style={{ width: "38%" }} /></div>
+          <div className="panel-heading compact"><div><span className="eyebrow">Evidence gates</span><h2>Development progress</h2></div><span className="completion">60%</span></div>
+          <div className="big-progress"><span style={{ width: "60%" }} /></div>
           <div className="mini-gates">
             {gates.slice(0, 3).map((gate) => (
               <div key={gate.title}><div className={`gate-dot ${gate.progress === 100 ? "complete" : gate.progress > 0 ? "active" : ""}`} /> <span>{gate.title}</span><strong>{gate.state}</strong></div>
@@ -249,13 +251,49 @@ function ReplayView() {
   );
 }
 
-function RiskView() {
+function SimulatorView() {
   const [risk, setRisk] = useState(0.25);
   const [stop, setStop] = useState(12);
+  const [selectedStrategy, setSelectedStrategy] = useState("MEAN_REVERSION");
   const units = Math.round((10000 * (risk / 100)) / (stop * 0.92));
+  const selectedResult = simulationResults.results.find(
+    (result) => result.strategy === selectedStrategy,
+  ) ?? simulationResults.results[0]!;
+  const money = (value: number) => value === 0 ? "$0.00" : `${value > 0 ? "+" : "−"}$${Math.abs(value).toFixed(2)}`;
   return (
     <>
-      <PageHeader eyebrow="Money-free sandbox" title="Risk lab" description="Explore sizing mechanics without placing or proposing a real trade." />
+      <PageHeader eyebrow="Checkpoint 0.3" title="Cost-aware simulator" description="Compare transparent strategies after identical spreads, slippage, commission, financing, latency, and risk rules." />
+      <section className="metric-grid">
+        <MetricCard icon={Database} label="Golden quotes" value={String(simulationResults.quoteCount)} note="Quality-gated synthetic" tone="slate" />
+        <MetricCard icon={BarChart3} label="Baselines" value="4" note="Including no-trade" />
+        <MetricCard icon={Fingerprint} label="Audit status" value="Pinned" note={`${selectedResult.auditSha256.slice(0, 8)}…`} tone="slate" />
+        <MetricCard icon={ShieldX} label="Execution" value="Disabled" note="Simulation only" tone="slate" />
+      </section>
+      <section className="simulator-grid">
+        <article className="panel baseline-panel">
+          <div className="panel-heading compact"><div><span className="eyebrow">Golden scenario</span><h2>After-cost baseline comparison</h2></div><StatusPill tone="slate">8 synthetic quotes</StatusPill></div>
+          <div className="baseline-table">
+            <div className="baseline-row baseline-head"><span>Strategy</span><span>Orders</span><span>Gross P&amp;L</span><span>Costs</span><span>Net P&amp;L</span></div>
+            {simulationResults.results.map((result) => (
+              <button className={`baseline-row ${selectedStrategy === result.strategy ? "selected" : ""}`} type="button" key={result.strategy} onClick={() => setSelectedStrategy(result.strategy)}>
+                <strong>{result.strategy.replace("_", " ")}</strong><span>{result.orders}</span><span>{money(result.grossPnlUsd)}</span><span>−${result.totalCostsUsd.toFixed(2)}</span><b className={result.netPnlUsd > 0 ? "positive" : result.netPnlUsd < 0 ? "negative" : "neutral"}>{money(result.netPnlUsd)}</b>
+              </button>
+            ))}
+          </div>
+          <p className="scenario-note"><TriangleAlert size={14} /> An eight-quote synthetic result validates accounting and reproducibility. It does not establish a tradable edge.</p>
+        </article>
+        <article className="panel cost-panel">
+          <span className="eyebrow">Selected run</span><h2>{selectedResult.strategy.replace("_", " ")}</h2>
+          <div className={`sim-pnl ${selectedResult.netPnlUsd > 0 ? "positive" : selectedResult.netPnlUsd < 0 ? "negative" : "neutral"}`}>{money(selectedResult.netPnlUsd)}<span>net P&amp;L</span></div>
+          <div className="cost-lines">
+            <div><span>Spread</span><strong>${selectedResult.spreadUsd.toFixed(2)}</strong></div>
+            <div><span>Slippage</span><strong>${selectedResult.slippageUsd.toFixed(2)}</strong></div>
+            <div><span>Commission</span><strong>${selectedResult.commissionUsd.toFixed(2)}</strong></div>
+            <div><span>Financing</span><strong>${selectedResult.financingUsd.toFixed(2)}</strong></div>
+          </div>
+          <div className="audit-chip"><Fingerprint size={14} /><code>{selectedResult.auditSha256.slice(0, 12)}…{selectedResult.auditSha256.slice(-6)}</code></div>
+        </article>
+      </section>
       <div className="notice"><FlaskConical size={18} /><div><strong>Educational simulation</strong><span>Inputs here are local UI state. They are not connected to a broker, account, signal, or execution service.</span></div></div>
       <section className="risk-grid">
         <article className="panel controls-panel">
@@ -300,7 +338,7 @@ const viewContent: Record<View, React.ReactNode> = {
   overview: <Overview />,
   quality: <QualityView />,
   replay: <ReplayView />,
-  risk: <RiskView />,
+  risk: <SimulatorView />,
   gates: <GatesView />,
 };
 
@@ -326,7 +364,7 @@ export default function App() {
         </nav>
         <div className="sidebar-footer">
           <div className="safety-card"><ShieldX size={18} /><div><strong>Execution disabled</strong><span>Foundation mode</span></div></div>
-          <div className="version"><span>Local workspace</span><code>v0.2.0</code></div>
+          <div className="version"><span>Local workspace</span><code>v0.3.0</code></div>
         </div>
       </aside>
       {menuOpen && <button className="scrim" type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}

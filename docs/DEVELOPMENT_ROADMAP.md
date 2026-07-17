@@ -14,7 +14,7 @@
 - Deterministic replay and audit chain.
 - Minimum 95% test coverage.
 
-## Checkpoint 0.2 — raw data, quality, and research console (current)
+## Checkpoint 0.2 — raw data, quality, and research console (complete)
 
 - Append-only raw records with checksums.
 - JSONL/Parquet research adapters.
@@ -23,14 +23,14 @@
 - Golden fixtures and replay-equality tests.
 - Local synthetic-data research console with no execution connection.
 
-## Checkpoint 0.3 — cost-aware simulator
+## Checkpoint 0.3 — cost-aware simulator (complete)
 
 - Side-correct bid/ask fills.
 - Spread, slippage, commission, financing, rejection, and latency scenarios.
 - No-trade, momentum, mean-reversion, and breakout baselines.
 - Risk sizing and hard loss-state simulation.
 
-## Checkpoint 0.4 — walk-forward research
+## Checkpoint 0.4 — walk-forward research (next)
 
 - Executable labels and purged overlapping observations.
 - Nested tuning and untouched final holdout.

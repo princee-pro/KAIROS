@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "frontend_simulation_fixture.v1",
+  "researchOnly": true,
+  "fixture": "eurusd_simulation_quotes.jsonl",
+  "fixtureSha256": "0d0fb55b1969d91898e2d8879aa3ff63f496588b46af22af6f3d69586dc6e33d",
+  "configSha256": "ee6fb4887e7c2338c5b2b018782c3c24aaaf048f5bfdd208edc0cf2595c73f2b",
+  "quoteCount": 8,
+  "results": [
+    {
+      "strategy": "NO_TRADE",
+      "orders": 0,
+      "fills": 0,
+      "grossPnlUsd": 0,
+      "netPnlUsd": 0,
+      "spreadUsd": 0,
+      "slippageUsd": 0,
+      "commissionUsd": 0,
+      "financingUsd": 0,
+      "totalCostsUsd": 0,
+      "maxDrawdownBps": 0,
+      "auditSha256": "d27a7f01f1c3dca2d36e150b7bb81c46f5ff6d7efa37239a0fe75992d21e01dd"
+    },
+    {
+      "strategy": "MOMENTUM",
+      "orders": 2,
+      "fills": 3,
+      "grossPnlUsd": -2,
+      "netPnlUsd": -2.5,
+      "spreadUsd": 0.2,
+      "slippageUsd": 0.22,
+      "commissionUsd": 0.08,
+      "financingUsd": 0,
+      "totalCostsUsd": 0.5,
+      "maxDrawdownBps": 2.824855707,
+      "auditSha256": "41947de76a00dbe4089f91fa1c96e6de2efef280aa0945aa1da42f5fd6daafac"
+    },
+    {
+      "strategy": "MEAN_REVERSION",
+      "orders": 2,
+      "fills": 3,
+      "grossPnlUsd": 2,
+      "netPnlUsd": 1.5,
+      "spreadUsd": 0.2,
+      "slippageUsd": 0.22,
+      "commissionUsd": 0.08,
+      "financingUsd": 0,
+      "totalCostsUsd": 0.5,
+      "maxDrawdownBps": 0.6750475,
+      "auditSha256": "1da4eeeed98687e1815ce8706c54d52af71ba05fce2361935d768f2ff0790f43"
+    },
+    {
+      "strategy": "BREAKOUT",
+      "orders": 3,
+      "fills": 3,
+      "grossPnlUsd": -2,
+      "netPnlUsd": -2.5,
+      "spreadUsd": 0.2,
+      "slippageUsd": 0.22,
+      "commissionUsd": 0.08,
+      "financingUsd": 0,
+      "totalCostsUsd": 0.5,
+      "maxDrawdownBps": 2.824855707,
+      "auditSha256": "244970f5aa3acb1e2ba67a203672f33b8571d79137533843e519c322dc8200fc"
+    }
+  ]
+}

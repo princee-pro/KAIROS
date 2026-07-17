@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kairos-fx"
-version = "0.2.0"
-description = "Evidence-gated foundations for the KAIROS FX research system."
+version = "0.3.0"
+description = "Evidence-gated data and simulation foundations for KAIROS FX research."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Proprietary — research use only" }
