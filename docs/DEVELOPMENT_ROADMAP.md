@@ -7,20 +7,21 @@
 - Keep data-source and license register.
 - Define an independent risk owner and live-release authority.
 
-## Checkpoint 0.1 — contracts and replay (current)
+## Checkpoint 0.1 — contracts and replay (complete)
 
 - Strict versioned contracts.
 - UTC and point-in-time invariants.
 - Deterministic replay and audit chain.
 - Minimum 95% test coverage.
 
-## Checkpoint 0.2 — raw data and quality
+## Checkpoint 0.2 — raw data, quality, and research console (current)
 
 - Append-only raw records with checksums.
 - JSONL/Parquet research adapters.
 - Dataset manifests and lineage.
 - Staleness, gap, crossed-market, duplicate, and schema gates.
 - Golden fixtures and replay-equality tests.
+- Local synthetic-data research console with no execution connection.
 
 ## Checkpoint 0.3 — cost-aware simulator
 
@@ -42,4 +43,3 @@
 - Idempotent order state machine and reconciliation.
 - Monitoring, signed model release, rollback, and incident runbooks.
 - Three to six months of forward evidence before any live-capital discussion.
-

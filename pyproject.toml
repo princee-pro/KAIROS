@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kairos-fx"
-version = "0.1.0"
+version = "0.2.0"
 description = "Evidence-gated foundations for the KAIROS FX research system."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -12,6 +12,7 @@ license = { text = "Proprietary — research use only" }
 authors = [{ name = "KAIROS Project" }]
 dependencies = [
   "pydantic>=2.12,<3",
+  "pyarrow>=18,<24",
 ]
 
 [project.optional-dependencies]
@@ -28,6 +29,7 @@ packages = ["src/kairos"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers --cov=kairos --cov-report=term-missing --cov-fail-under=95"
+filterwarnings = ["error"]
 testpaths = ["tests"]
 
 [tool.ruff]
@@ -48,6 +50,10 @@ packages = ["kairos"]
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
+
 [tool.coverage.run]
 branch = true
 source = ["kairos"]
@@ -55,4 +61,3 @@ source = ["kairos"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
-

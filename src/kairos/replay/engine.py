@@ -39,7 +39,7 @@ def canonical_event_key(
 
 def canonical_event_bytes(event: ReplayEventV1) -> bytes:
     """Serialize a contract in a stable form for audit hashing."""
-    document = event.model_dump(mode="json", exclude_none=False)
+    document = event.model_dump(mode="json", exclude_none=False, exclude_computed_fields=True)
     return json.dumps(document, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 

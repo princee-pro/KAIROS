@@ -1,4 +1,4 @@
-.PHONY: setup lint format typecheck test check demo
+.PHONY: setup lint format typecheck test frontend-setup frontend-check check demo
 
 setup:
 	uv sync --extra dev
@@ -15,8 +15,13 @@ typecheck:
 test:
 	uv run pytest
 
-check: lint typecheck test
+frontend-setup:
+	cd frontend && npm install
+
+frontend-check:
+	cd frontend && npm run typecheck && npm run build
+
+check: lint typecheck test frontend-check
 
 demo:
 	uv run python scripts/demo_replay.py
-
