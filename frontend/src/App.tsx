@@ -25,8 +25,9 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import simulationResults from "./data/simulation-results.json";
+import walkForwardResults from "./data/walk-forward-results.json";
 
-type View = "overview" | "quality" | "replay" | "risk" | "gates";
+type View = "overview" | "quality" | "replay" | "risk" | "research" | "gates";
 
 const navigation: Array<{
   id: View;
@@ -37,6 +38,7 @@ const navigation: Array<{
   { id: "quality", label: "Data quality", icon: Database },
   { id: "replay", label: "Replay audit", icon: TimerReset },
   { id: "risk", label: "Simulator", icon: ShieldCheck },
+  { id: "research", label: "Walk-forward", icon: FlaskConical },
   { id: "gates", label: "Research gates", icon: BookOpenCheck },
 ];
 
@@ -65,7 +67,7 @@ const gates = [
   { title: "Contracts & replay", subtitle: "Checkpoint 0.1", progress: 100, state: "Passed" },
   { title: "Raw data & quality", subtitle: "Checkpoint 0.2", progress: 100, state: "Passed" },
   { title: "Cost-aware simulator", subtitle: "Checkpoint 0.3", progress: 100, state: "Passed" },
-  { title: "Walk-forward research", subtitle: "Checkpoint 0.4", progress: 0, state: "Locked" },
+  { title: "Walk-forward framework", subtitle: "Checkpoint 0.4", progress: 100, state: "Passed" },
   { title: "Paper production", subtitle: "Checkpoint 0.5", progress: 0, state: "Locked" },
 ];
 
@@ -140,11 +142,11 @@ function MetricCard({ icon: Icon, label, value, note, tone = "green" }: { icon: 
 function Overview() {
   return (
     <>
-      <PageHeader eyebrow="Foundation 0.2" title="Research overview" description="Trustworthy inputs before models, signals, or capital." />
+      <PageHeader eyebrow="Foundation 0.4" title="Research overview" description="Causal evidence, realistic costs, and sealed evaluation before models, signals, or capital." />
       <section className="metric-grid" aria-label="System metrics">
         <MetricCard icon={Fingerprint} label="Data integrity" value="Verified" note="Hash chain intact" />
         <MetricCard icon={TimerReset} label="Replay events" value="3" note="Golden fixture" tone="slate" />
-        <MetricCard icon={Radar} label="Cost simulator" value="Verified" note="4 honest baselines" />
+        <MetricCard icon={Radar} label="Walk-forward" value="Verified" note="5 synthetic folds" />
         <MetricCard icon={ShieldX} label="Live execution" value="Disabled" note="No broker connection" tone="slate" />
       </section>
 
@@ -193,14 +195,14 @@ function Overview() {
         </article>
 
         <article className="panel gate-panel">
-          <div className="panel-heading compact"><div><span className="eyebrow">Evidence gates</span><h2>Development progress</h2></div><span className="completion">60%</span></div>
-          <div className="big-progress"><span style={{ width: "60%" }} /></div>
+          <div className="panel-heading compact"><div><span className="eyebrow">Evidence gates</span><h2>Development progress</h2></div><span className="completion">80%</span></div>
+          <div className="big-progress"><span style={{ width: "80%" }} /></div>
           <div className="mini-gates">
-            {gates.slice(0, 3).map((gate) => (
+            {gates.slice(0, 4).map((gate) => (
               <div key={gate.title}><div className={`gate-dot ${gate.progress === 100 ? "complete" : gate.progress > 0 ? "active" : ""}`} /> <span>{gate.title}</span><strong>{gate.state}</strong></div>
             ))}
           </div>
-          <p>Models stay locked until realistic costs and leakage defenses pass.</p>
+          <p>The framework passes. Model promotion stays blocked until licensed point-in-time data produces robust after-cost evidence.</p>
         </article>
       </section>
     </>
@@ -301,7 +303,7 @@ function SimulatorView() {
           <label><span><b>Example account</b><output>$10,000</output></span><input value="Fixed for sandbox" disabled /></label>
           <label><span><b>Risk per idea</b><output>{risk.toFixed(2)}%</output></span><input type="range" min="0.05" max="1" step="0.05" value={risk} onChange={(event) => setRisk(Number(event.target.value))} /></label>
           <label><span><b>Stop distance</b><output>{stop} pips</output></span><input type="range" min="5" max="50" step="1" value={stop} onChange={(event) => setStop(Number(event.target.value))} /></label>
-          <div className="risk-warning"><TriangleAlert size={16} /> Spread, slippage, financing, rejection, latency, and gap risk are not yet simulated.</div>
+          <div className="risk-warning"><TriangleAlert size={16} /> The verified engine models spread, slippage, commission, financing, rejection, latency, and gaps. These sliders remain an isolated sizing illustration.</div>
         </article>
         <article className="panel output-panel">
           <span className="eyebrow">Illustrative output</span><p>Maximum risk budget</p><strong className="large-number">${(10000 * risk / 100).toFixed(2)}</strong>
@@ -312,6 +314,39 @@ function SimulatorView() {
           <button className="button button-locked" type="button" disabled><ShieldX size={16} /> Trading locked</button>
         </article>
       </section>
+    </>
+  );
+}
+
+function ResearchView() {
+  const money = (value: number) => `${value >= 0 ? "+" : "−"}$${Math.abs(value).toFixed(2)}`;
+  return (
+    <>
+      <PageHeader eyebrow="Checkpoint 0.4" title="Walk-forward research" description="Nested chronological evaluation with purging, embargo, train-only preprocessing, calibration, adverse costs, and an untouched final holdout." />
+      <div className="notice"><TriangleAlert size={18} /><div><strong>Framework proof, not market evidence</strong><span>These results come from 48 synthetic quotes. Every fold lost money after costs, so no strategy or model is promoted.</span></div></div>
+      <section className="metric-grid">
+        <MetricCard icon={TimerReset} label="Outer folds" value={String(walkForwardResults.foldCount)} note="Chronological and purged" />
+        <MetricCard icon={Database} label="Development rows" value={String(walkForwardResults.developmentSampleCount)} note="Synthetic only" tone="slate" />
+        <MetricCard icon={Fingerprint} label="Final holdout" value={walkForwardResults.holdoutStatus} note={`${walkForwardResults.holdoutSampleCount} untouched rows`} tone="amber" />
+        <MetricCard icon={ShieldX} label="Promotion" value="Blocked" note="No validated edge" tone="slate" />
+      </section>
+      <section className="panel walk-panel">
+        <div className="panel-heading compact"><div><span className="eyebrow">Engine-generated fixture</span><h2>Out-of-sample fold evidence</h2></div><StatusPill tone="slate">SYNTHETIC</StatusPill></div>
+        <div className="walk-table" role="table" aria-label="Walk-forward fold results">
+          <div className="walk-row walk-head" role="row"><span>Fold</span><span>Train / test</span><span>Selected candidate</span><span>Inner Brier</span><span>Base net</span><span>Adverse net</span><span>Calibration error</span></div>
+          {walkForwardResults.folds.map((fold) => (
+            <div className="walk-row" role="row" key={fold.fold}>
+              <strong>0{fold.fold}</strong><span>{fold.trainCount} / {fold.testCount}</span><code>{fold.candidate.replace("_SCORE", "")}</code><span>{fold.innerBrier.toFixed(4)}</span><b className={fold.baseNetPnlUsd >= 0 ? "positive" : "negative"}>{money(fold.baseNetPnlUsd)}</b><b className={fold.adverseNetPnlUsd >= 0 ? "positive" : "negative"}>{money(fold.adverseNetPnlUsd)}</b><span>{fold.calibrationError.toFixed(4)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="research-proof">
+          <div><Fingerprint size={17} /><span><strong>Report hash</strong><code>{walkForwardResults.reportSha256.slice(0, 16)}…{walkForwardResults.reportSha256.slice(-8)}</code></span></div>
+          <div><ShieldCheck size={17} /><span><strong>Leakage controls</strong><small>Purged · embargoed · nested · train-only</small></span></div>
+          <div><ShieldX size={17} /><span><strong>Data gate</strong><small>Licensed history not present</small></span></div>
+        </div>
+      </section>
+      <div className="stop-rule"><ShieldX size={22} /><div><strong>Promotion correctly blocked</strong><p>Synthetic mechanics cannot establish a market edge. The sealed holdout was not opened, the promotion policy is not approved, and every displayed candidate fold is negative after base and adverse costs.</p></div></div>
     </>
   );
 }
@@ -339,6 +374,7 @@ const viewContent: Record<View, React.ReactNode> = {
   quality: <QualityView />,
   replay: <ReplayView />,
   risk: <SimulatorView />,
+  research: <ResearchView />,
   gates: <GatesView />,
 };
 
@@ -364,7 +400,7 @@ export default function App() {
         </nav>
         <div className="sidebar-footer">
           <div className="safety-card"><ShieldX size={18} /><div><strong>Execution disabled</strong><span>Foundation mode</span></div></div>
-          <div className="version"><span>Local workspace</span><code>v0.3.0</code></div>
+          <div className="version"><span>Local workspace</span><code>v0.4.0</code></div>
         </div>
       </aside>
       {menuOpen && <button className="scrim" type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" />}

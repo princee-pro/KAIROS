@@ -1,6 +1,6 @@
 """Shared KAIROS test fixtures."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -44,3 +44,26 @@ def quote_factory():
         )
 
     return factory
+
+
+@pytest.fixture
+def research_quotes(quote_factory):
+    """Long deterministic synthetic series for framework verification only."""
+    origin = datetime(2026, 7, 1, 9, 0, tzinfo=UTC)
+    moves = (0, 1, 2, -1, 3, -2, 1, 4, -3, 0, 2, -2)
+    mid = Decimal("1.10000")
+    quotes = []
+    for index in range(48):
+        mid += Decimal(moves[index % len(moves)]) * Decimal("0.00005")
+        spread = Decimal("0.00010") if index % 9 else Decimal("0.00030")
+        quotes.append(
+            quote_factory(
+                event_id=f"71000000-0000-0000-0000-{index + 1:012d}",
+                sequence_id=str(index + 1),
+                timestamp=origin + timedelta(minutes=index),
+                bid=str(mid - spread / 2),
+                ask=str(mid + spread / 2),
+                source="research-synthetic",
+            )
+        )
+    return tuple(quotes)

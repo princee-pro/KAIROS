@@ -223,6 +223,19 @@ button.baseline-row:hover, .baseline-row.selected { background: rgba(93,227,173,
 .stop-rule { display: flex; gap: 14px; margin-top: 18px; padding: 20px; border: 1px solid rgba(93,227,173,.14); border-radius: 10px; color: var(--green); background: rgba(93,227,173,.035); }
 .stop-rule strong { font-size: 11px; }
 .stop-rule p { max-width: 820px; margin: 5px 0 0; color: #71877e; font-size: 9px; line-height: 1.7; }
+.walk-panel { padding: 22px; }
+.walk-table { margin-top: 20px; overflow-x: auto; border: 1px solid var(--line-soft); border-radius: 8px; }
+.walk-row { display: grid; grid-template-columns: 55px .75fr 1.1fr .75fr .7fr .8fr .9fr; align-items: center; min-width: 820px; min-height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line-soft); color: #7f948b; font-size: 9px; }
+.walk-row:last-child { border-bottom: 0; }
+.walk-row strong { color: var(--green); font-family: var(--mono); }
+.walk-row code { color: #a7bbb3; font-family: var(--mono); font-size: 8px; }
+.walk-row b { font-family: var(--mono); font-size: 9px; font-weight: 600; }
+.walk-head { min-height: 38px; color: #52675f; background: rgba(255,255,255,.012); font-size: 7px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.research-proof { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; margin-top: 16px; }
+.research-proof > div { display: flex; gap: 9px; align-items: center; min-height: 58px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 8px; color: var(--green); background: rgba(93,227,173,.025); }
+.research-proof span, .research-proof strong, .research-proof code, .research-proof small { display: block; }
+.research-proof strong { color: #9eb2aa; font-size: 8px; text-transform: uppercase; }
+.research-proof code, .research-proof small { margin-top: 4px; color: #647a71; font-family: var(--mono); font-size: 7px; }
 footer { display: flex; justify-content: space-between; padding: 18px 34px; border-top: 1px solid var(--line-soft); color: #42574f; font-size: 8px; letter-spacing: .04em; }
 .scrim { display: none; }
 
@@ -232,6 +245,7 @@ footer { display: flex; justify-content: space-between; padding: 18px 34px; bord
   .quality-hero { grid-template-columns: 150px 1fr; }
   .simulator-grid { grid-template-columns: 1fr; }
   .quality-stats { grid-column: 1 / -1; justify-content: center; border: 0; border-top: 1px solid var(--line-soft); }
+  .research-proof { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 760px) {

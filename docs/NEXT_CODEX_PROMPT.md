@@ -1,24 +1,23 @@
 # Prompt for the next Codex session
 
 Open the existing KAIROS repository; do not create a new project or start from an archive. Read
-`AGENTS.md`, `README.md`, `docs/DEVELOPMENT_ROADMAP.md`, `docs/SIMULATOR_ASSUMPTIONS.md`, and all
-accepted ADRs first. Preserve the completed Foundation 0.3 data, simulator, tests, and frontend.
+`AGENTS.md`, `README.md`, `docs/DEVELOPMENT_ROADMAP.md`, `docs/WALK_FORWARD_DESIGN.md`, and all
+accepted ADRs first. Preserve the completed Foundation 0.4 data, simulator, research, audit,
+tests, and frontend.
 
-Implement Checkpoint 0.4 as a leakage-resistant walk-forward research framework, not as a claim of a
-winning AI. Begin with a written design for executable labels, feature availability, purging,
-embargo, nested tuning, calibration, trial identity, regime reporting, and the untouched final
-holdout. Every feature and label must declare the information time at which it becomes usable.
+The next approved work is licensed-data onboarding for Foundation 0.4 evidence, not Checkpoint 0.5.
+First verify that the user has a lawful, licensed, point-in-time EUR/USD historical dataset and its
+documentation. If it is absent, stop and provide the exact acquisition and file-placement checklist;
+do not download questionable data or fabricate results.
 
-Implement purged chronological folds with an embargo, train-only preprocessing, nested
-hyperparameter selection, calibration diagnostics, and a write-once holdout state. Add a trial
-registry that hashes dataset manifest, feature configuration, simulator configuration, code
-version, seed, folds, parameters, and metrics. Evaluate every candidate through the existing
-cost-aware simulator and compare it with no-trade, momentum, mean-reversion, and breakout under
-base and adverse costs. Add tests that deliberately attempt leakage and must fail.
+When licensed data are supplied, ingest them through the existing append-only store and strict
+interchange adapters. Document source, license, timezone, event time, receipt/publication time,
+availability time, revisions, spread representation, gaps, and trading-session rules. Build a
+manifest, run the full quality gate, and stop on any future timestamp, stale or unhealthy record,
+source-order failure, unexplained gap, duplicate, or missing availability semantics.
 
-Do not fabricate performance from synthetic fixtures. If no licensed point-in-time historical
-dataset is present, build and verify only the framework with synthetic tests, document the data
-blocker, and do not train or promote a market model. Do not add broker connectivity, credentials,
-live data, executable orders, or profitability claims. Maintain at least 95% branch coverage,
-strict typing, formatting, lint, and successful Python and frontend builds. Commit the completed
-framework as one reviewable Git commit and provide exact beginner run commands.
+Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
+credentials, executable orders, live data, paper-production services, or profitability claims.
+Maintain at least 95% branch coverage, strict typing, formatting, lint, and successful Python and
+frontend builds. Commit only a verified, reproducible data-onboarding checkpoint and report every
+remaining evidence blocker honestly.

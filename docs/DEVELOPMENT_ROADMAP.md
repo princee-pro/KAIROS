@@ -30,14 +30,15 @@
 - No-trade, momentum, mean-reversion, and breakout baselines.
 - Risk sizing and hard loss-state simulation.
 
-## Checkpoint 0.4 — walk-forward research (next)
+## Checkpoint 0.4 — walk-forward framework (complete; evidence blocked)
 
 - Executable labels and purged overlapping observations.
 - Nested tuning and untouched final holdout.
 - Trial registry, calibration, adverse costs, and regime reporting.
 - Stop the project if no robust after-cost edge exists.
+- Synthetic verification is complete; licensed point-in-time market data are not present.
 
-## Checkpoint 0.5 — paper-production services
+## Checkpoint 0.5 — paper-production services (locked)
 
 - Signal, independent risk, and demo execution services.
 - Idempotent order state machine and reconciliation.

@@ -1,0 +1,68 @@
+{
+  "researchOnly": true,
+  "datasetKind": "SYNTHETIC",
+  "quoteCount": 48,
+  "developmentSampleCount": 38,
+  "holdoutSampleCount": 4,
+  "holdoutStatus": "SEALED",
+  "foldCount": 5,
+  "promotionEligible": false,
+  "promotionBlockers": [
+    "SYNTHETIC_DATA_CANNOT_ESTABLISH_MARKET_EDGE",
+    "FINAL_HOLDOUT_NOT_OPENED",
+    "PROMOTION_POLICY_NOT_REVIEWED"
+  ],
+  "reportSha256": "6d4240c9689b6955aa558eeb746b56ea98ea84eca337a24d6e4300ce52b6b30a",
+  "folds": [
+    {
+      "fold": 1,
+      "trainCount": 12,
+      "testCount": 4,
+      "candidate": "MOMENTUM_SCORE",
+      "innerBrier": 0.09666032373172112,
+      "baseNetPnlUsd": -0.074022,
+      "adverseNetPnlUsd": -0.278099,
+      "calibrationError": 0.10994023935759442
+    },
+    {
+      "fold": 2,
+      "trainCount": 16,
+      "testCount": 4,
+      "candidate": "MOMENTUM_SCORE",
+      "innerBrier": 0.05703739255161407,
+      "baseNetPnlUsd": -0.324023,
+      "adverseNetPnlUsd": -0.5281035,
+      "calibrationError": 0.23283508341704923
+    },
+    {
+      "fold": 3,
+      "trainCount": 20,
+      "testCount": 4,
+      "candidate": "MOMENTUM_SCORE",
+      "innerBrier": 0.05073263044630672,
+      "baseNetPnlUsd": -0.472085,
+      "adverseNetPnlUsd": -1.0843825,
+      "calibrationError": 0.1605015884750668
+    },
+    {
+      "fold": 4,
+      "trainCount": 24,
+      "testCount": 4,
+      "candidate": "MOMENTUM_SCORE",
+      "innerBrier": 0.050945008982925255,
+      "baseNetPnlUsd": -0.224035,
+      "adverseNetPnlUsd": -0.4281575,
+      "calibrationError": 0.12485423482111066
+    },
+    {
+      "fold": 5,
+      "trainCount": 28,
+      "testCount": 4,
+      "candidate": "MOMENTUM_SCORE",
+      "innerBrier": 0.04436616927297038,
+      "baseNetPnlUsd": -0.324033,
+      "adverseNetPnlUsd": -0.5281485,
+      "calibrationError": 0.2557096364178841
+    }
+  ]
+}

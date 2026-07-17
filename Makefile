@@ -1,4 +1,4 @@
-.PHONY: setup lint format typecheck test frontend-setup frontend-check check demo demo-simulator
+.PHONY: setup lint format typecheck test frontend-setup frontend-check check demo demo-simulator demo-walk-forward
 
 setup:
 	uv sync --extra dev
@@ -28,3 +28,6 @@ demo:
 
 demo-simulator:
 	uv run python scripts/demo_simulator.py
+
+demo-walk-forward:
+	uv run python scripts/demo_walk_forward.py

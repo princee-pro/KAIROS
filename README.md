@@ -5,7 +5,7 @@ selective EUR/USD strategy can produce positive expected value **after** spread,
 financing, uncertainty, and risk limits. It does not promise profit and it is not allowed to trade
 live in this phase.
 
-## Current checkpoint: Foundation 0.3
+## Current checkpoint: Foundation 0.4
 
 This repository currently contains:
 
@@ -24,17 +24,24 @@ This repository currently contains:
 - maximum-position, daily-loss, and emergency-flat risk states;
 - honest no-trade, momentum, mean-reversion, and breakout baselines;
 - exact gross-to-net P&L reconciliation and pinned simulation audit hashes;
+- executable bid/ask labels and backward-looking point-in-time features;
+- expanding chronological folds with label-overlap purging and an explicit embargo;
+- nested candidate selection and preprocessing fitted only inside each training partition;
+- calibration bins, volatility/spread regime reporting, and adverse-cost scenarios;
+- a write-once final-holdout ledger and append-only hash-chained trial registry;
+- synthetic walk-forward verification that correctly blocks promotion and reports losing folds;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
-  simulator, and evidence-gate views;
+  simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
 
-There are no broker credentials, executable orders, predictive models, live data, or live-money
-capabilities. Simulation orders exist only as immutable research messages. The frontend uses
-visibly labeled, engine-generated synthetic results and has no backend execution path.
+There are no broker credentials, executable orders, promoted predictive models, live data, or
+live-money capabilities. Simulation orders exist only as immutable research messages. The
+transparent score candidates exercise the evaluation framework on synthetic data; they are not
+validated market models. The frontend has no backend execution path.
 
 ## The beginner explanation
 
-Before KAIROS can learn anything, it needs trustworthy answers to five questions:
+Before KAIROS can learn anything, it needs trustworthy answers to six questions:
 
 1. **What exactly did the system receive?** The contracts define valid records.
 2. **When was that information actually available?** `available_time` prevents future information
@@ -45,6 +52,8 @@ Before KAIROS can learn anything, it needs trustworthy answers to five questions
    rule and produces an audit hash.
 5. **Does an apparent gain survive realistic execution costs and risk limits?** The simulator uses
    executable bid/ask prices, attributes costs, and can reject or forcibly flatten exposure.
+6. **Did the research learn from the future or repeatedly inspect its final exam?** Purging,
+   embargo, nested selection, train-only preprocessing, and the sealed holdout prevent those errors.
 
 If these foundations are wrong, even an excellent-looking AI backtest can be fake.
 
@@ -66,6 +75,7 @@ uv run mypy
 uv run pytest
 uv run python scripts/demo_replay.py
 uv run python scripts/demo_simulator.py
+uv run python scripts/demo_walk_forward.py
 cd frontend
 npm install
 npm run dev
@@ -88,6 +98,7 @@ uv run mypy
 uv run pytest
 uv run python scripts/demo_replay.py
 uv run python scripts/demo_simulator.py
+uv run python scripts/demo_walk_forward.py
 cd frontend
 npm install
 npm run dev
@@ -138,6 +149,18 @@ contains both gains and losses. Its purpose is to verify execution accounting, d
 hashes, and transparent cost attribution—not to estimate future returns. See
 `docs/SIMULATOR_ASSUMPTIONS.md` for the exact rules and current limitations.
 
+## Run the synthetic walk-forward proof
+
+```bash
+uv run python scripts/demo_walk_forward.py
+```
+
+The demonstration creates five purged and embargoed outer folds, selects a transparent score rule
+inside each outer training block, reports calibration, and evaluates base and adverse execution
+costs through the simulator. All displayed folds lose money after costs. This is a successful safety
+result: the framework reports failure instead of manufacturing an edge. The four-row final holdout
+remains sealed, and synthetic data permanently block promotion.
+
 ## Safety boundary
 
 The following are prohibited until separate, reviewed work packages authorize them:
@@ -147,6 +170,7 @@ The following are prohibited until separate, reviewed work packages authorize th
 - martingale, grid recovery, averaging down, or leverage escalation;
 - AI/LLM output connected directly to execution;
 - model promotion before leakage, walk-forward, and adverse-cost tests pass;
+- opening the final holdout for exploratory tuning or repeated inspection;
 - claims of guaranteed returns, near-zero loss, or a proven edge.
 
 `KAIROS_LIVE_TRADING_ENABLED=false` is documentary in this checkpoint because no execution code
@@ -160,15 +184,17 @@ src/kairos/contracts/  strict versioned data and decision messages
 src/kairos/data/       storage, adapters, manifests, and quality gates
 src/kairos/replay/     deterministic logical clock and replay engine
 src/kairos/simulator/  order, fill, cost, risk, and baseline simulation
+src/kairos/research/   causal features, labels, folds, diagnostics, audits, and evaluation
 tests/                 invariant, ordering, hashing, and safety tests
 scripts/               money-free local demonstrations
 docs/adr/              architecture decisions and non-negotiable boundaries
 frontend/              local research console using synthetic UI data
 ```
 
-## Next approved phase
+## Next approved work
 
-Checkpoint 0.4 will add leakage-safe features and labels, purged walk-forward evaluation, nested
-tuning, calibration, adverse-cost and regime reporting, an untouched final holdout, and a complete
-trial registry. Real performance research will require licensed, point-in-time historical data; the
-current synthetic fixtures cannot establish an edge.
+Foundation 0.4 mechanics are complete, but real performance research is blocked on a lawful,
+licensed, point-in-time EUR/USD historical dataset with defensible availability timestamps and
+spread data. That dataset must pass provenance, licensing, quality, and leakage review before any
+candidate experiment. Checkpoint 0.5 remains locked; the current synthetic fixtures cannot establish
+an edge.

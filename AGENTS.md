@@ -8,13 +8,16 @@ without valid out-of-sample evidence.
 
 ## Current boundary
 
-- Foundation 0.3 contains contracts, deterministic replay, trustworthy-data components, a
-  cost-aware money-free simulator, transparent baselines, and a local research console.
+- Foundation 0.4 contains contracts, deterministic replay, trustworthy-data components, a
+  cost-aware simulator, transparent baselines, leakage-resistant walk-forward research, sealed
+  holdout and trial-audit controls, and a local research console.
 - Do not add broker credentials, account identifiers, broker connectivity, or code that submits,
   modifies, or cancels an order.
 - Do not connect an LLM or predictive model to execution.
 - Do not implement martingale, grid recovery, averaging down, or leverage escalation.
-- Data and simulation gates must pass before model development.
+- Only synthetic data are checked in. They may verify mechanics but can never promote a model.
+- Licensed point-in-time data, independent review, and all research gates must pass before model
+  promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
 
 ## Engineering rules
@@ -44,9 +47,9 @@ npm run typecheck
 npm run build
 ```
 
-## Next approved checkpoint
+## Next approved work package
 
-Checkpoint 0.4 is walk-forward research. Add executable labels, leakage-safe features, purged and
-embargoed folds, nested tuning, an untouched final holdout, calibration, regime analysis, adverse
-cost scenarios, and a trial registry. Do not promote a model unless it beats no-trade and transparent
-baselines after costs across credible out-of-sample regimes.
+Onboard a licensed, point-in-time EUR/USD research dataset without weakening the completed
+Foundation 0.4 controls. Record its license, provenance, availability semantics, and manifest; run
+quality and leakage gates before any candidate research. Do not implement Checkpoint 0.5 services,
+open the final holdout, or promote a model without a separate reviewed decision.
