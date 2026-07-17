@@ -1,0 +1,50 @@
+"""Stable enumerations shared by KAIROS contracts."""
+
+from enum import StrEnum
+
+
+class EventKind(StrEnum):
+    MARKET_QUOTE = "MARKET_QUOTE"
+    ECONOMIC_RELEASE = "ECONOMIC_RELEASE"
+
+
+class SourceStatus(StrEnum):
+    HEALTHY = "HEALTHY"
+    DEGRADED = "DEGRADED"
+    HALTED = "HALTED"
+
+
+class Side(StrEnum):
+    LONG = "LONG"
+    SHORT = "SHORT"
+
+
+class SignalAction(StrEnum):
+    LONG = "LONG"
+    SHORT = "SHORT"
+    NO_TRADE = "NO_TRADE"
+
+
+class RiskDecisionStatus(StrEnum):
+    APPROVE = "APPROVE"
+    REDUCE = "REDUCE"
+    VETO = "VETO"
+
+
+class ReasonCode(StrEnum):
+    EDGE_APPROVED = "EDGE_APPROVED"
+    EDGE_BELOW_COST_BUFFER = "EDGE_BELOW_COST_BUFFER"
+    STALE_DATA = "STALE_DATA"
+    FEED_CONFLICT = "FEED_CONFLICT"
+    EVENT_BLACKOUT = "EVENT_BLACKOUT"
+    SPREAD_TOO_WIDE = "SPREAD_TOO_WIDE"
+    OOD_HIGH = "OOD_HIGH"
+    MODEL_DISAGREEMENT = "MODEL_DISAGREEMENT"
+    LIMIT_REACHED = "LIMIT_REACHED"
+    DRAWDOWN_HALT = "DRAWDOWN_HALT"
+    BROKER_DEGRADED = "BROKER_DEGRADED"
+    SCHEMA_MISMATCH = "SCHEMA_MISMATCH"
+    APPROVAL_EXPIRED = "APPROVAL_EXPIRED"
+    RISK_APPROVED = "RISK_APPROVED"
+    RISK_REDUCED = "RISK_REDUCED"
+    RISK_VETOED = "RISK_VETOED"

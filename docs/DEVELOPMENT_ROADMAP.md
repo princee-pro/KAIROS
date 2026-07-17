@@ -1,0 +1,45 @@
+# KAIROS development roadmap
+
+## Gate 0 — decisions and compliance
+
+- Confirm the developer is researching with personal funds only.
+- Confirm Rwanda legal/regulatory position and an eligible broker before any live connection.
+- Keep data-source and license register.
+- Define an independent risk owner and live-release authority.
+
+## Checkpoint 0.1 — contracts and replay (current)
+
+- Strict versioned contracts.
+- UTC and point-in-time invariants.
+- Deterministic replay and audit chain.
+- Minimum 95% test coverage.
+
+## Checkpoint 0.2 — raw data and quality
+
+- Append-only raw records with checksums.
+- JSONL/Parquet research adapters.
+- Dataset manifests and lineage.
+- Staleness, gap, crossed-market, duplicate, and schema gates.
+- Golden fixtures and replay-equality tests.
+
+## Checkpoint 0.3 — cost-aware simulator
+
+- Side-correct bid/ask fills.
+- Spread, slippage, commission, financing, rejection, and latency scenarios.
+- No-trade, momentum, mean-reversion, and breakout baselines.
+- Risk sizing and hard loss-state simulation.
+
+## Checkpoint 0.4 — walk-forward research
+
+- Executable labels and purged overlapping observations.
+- Nested tuning and untouched final holdout.
+- Trial registry, calibration, adverse costs, and regime reporting.
+- Stop the project if no robust after-cost edge exists.
+
+## Checkpoint 0.5 — paper-production services
+
+- Signal, independent risk, and demo execution services.
+- Idempotent order state machine and reconciliation.
+- Monitoring, signed model release, rollback, and incident runbooks.
+- Three to six months of forward evidence before any live-capital discussion.
+
