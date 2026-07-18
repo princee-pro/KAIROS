@@ -197,4 +197,6 @@ Foundation 0.4 mechanics are complete, but real performance research is blocked 
 licensed, point-in-time EUR/USD historical dataset with defensible availability timestamps and
 spread data. That dataset must pass provenance, licensing, quality, and leakage review before any
 candidate experiment. Checkpoint 0.5 remains locked; the current synthetic fixtures cannot establish
-an edge.
+an edge. The 2026-07-18 Dukascopy sample was rejected pending written permission because the captured
+terms conflict with automated acquisition and construction of the required research database; see
+[`docs/data-sources/dukascopy-intake-2026-07-18.md`](docs/data-sources/dukascopy-intake-2026-07-18.md).
