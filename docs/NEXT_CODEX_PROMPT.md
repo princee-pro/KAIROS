@@ -10,6 +10,11 @@ First verify that the user has a lawful, licensed, point-in-time EUR/USD histori
 documentation. If it is absent, stop and provide the exact acquisition and file-placement checklist;
 do not download questionable data or fabricate results.
 
+The Dukascopy sample reviewed on 2026-07-18 did not pass the license or point-in-time gates. Read
+`docs/data-sources/dukascopy-intake-2026-07-18.md`. Do not automate more Dukascopy downloads or ingest
+that source unless explicit written permission resolves every listed restriction and sequencing,
+availability, and revision semantics are documented.
+
 When licensed data are supplied, ingest them through the existing append-only store and strict
 interchange adapters. Document source, license, timezone, event time, receipt/publication time,
 availability time, revisions, spread representation, gaps, and trading-session rules. Build a
