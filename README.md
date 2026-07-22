@@ -204,8 +204,10 @@ samples rather than research evidence. See the
 [`intake decision`](docs/data-sources/dukascopy-intake-2026-07-18.md) and
 [`official API pilot validation`](docs/data-sources/dukascopy-jforex-pilot-validation-2026-07-22.md).
 
-The next approved action is a reviewed historical-replay availability policy followed by a
-versioned JForex adapter, derived manifest, and quality/leakage checks. Historical callbacks do not
-contain factual KAIROS receipt or processing-availability timestamps, so KAIROS will not invent
-them. Checkpoint 0.5 remains locked; neither synthetic fixtures nor this one-week pilot establishes
-an edge.
+The historical replay policy and versioned JForex adapter gate now pass under the explicitly
+modeled sensitivity policy in
+[`ADR-0007`](docs/adr/0007-modeled-historical-quote-availability.md); the delays are not represented
+as observed live latency. The next approved action is a scalable official-JForex multi-year
+acquisition and partition-validation path. Performance research is still blocked until that history
+is acquired and validated across regimes. Checkpoint 0.5 remains locked; neither synthetic fixtures
+nor this one-week pilot establishes an edge.

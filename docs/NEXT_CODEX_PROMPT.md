@@ -12,7 +12,9 @@ First verify the Dukascopy permission and pilot status recorded in
 written permission for the private research uses described by the user and directed the project to
 its official JForex Strategy API. Two separately generated one-week acquisitions passed the
 technical contract, and their 485,431-row tick files were byte-identical. The acquisition and
-repeatability gates pass; the point-in-time availability gate remains blocked.
+repeatability gates pass. ADR-0007 and `historical_market_quote.v1` explicitly model receipt and
+processing uncertainty; all four required pilot scenarios replay deterministically. This unlocks
+adapter validation only, not performance research.
 
 Do not use the separate one-hour website BID/ASK CSVs as research evidence and do not run the
 unofficial `.bi5` downloader. They lose sub-second ordering and lack defensible receipt,
@@ -21,12 +23,12 @@ defined by the acquisition contract. Keep raw ticks, permission evidence, terms,
 account information outside Git. Never request or store user credentials.
 
 Preserve the two private acquisitions and their hashes without transformation; never commit them.
-Use the checked-in validators and comparator when rechecking evidence. The next implementation must
-not fabricate a historical receipt time. Define and review a versioned historical-replay policy
-that labels receipt and processing delays as modeled, uses only non-negative timing assumptions,
-records the policy hash in every derived manifest, and requires adverse latency/cost sensitivity.
-Only then implement the JForex adapter and allow approved derived records into the append-only store
-and strict interchange formats.
+Use the checked-in validators, comparator, replay gate, and ADR-0007 when rechecking evidence. The
+next implementation is a scalable official-JForex multi-year acquisition path with immutable time
+partitions, exact boundary reconciliation, repeat pulls, and aggregate validation manifests. Keep
+every raw partition private. Do not fit, tune, rank, or promote a strategy using the one-week pilot.
+Only a validated multi-year dataset may enter candidate research, and every candidate must survive
+the full modeled-availability grid plus separate adverse execution-cost scenarios.
 
 Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
 credentials, executable orders, live data, paper-production services, or profitability claims.

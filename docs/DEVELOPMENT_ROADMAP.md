@@ -38,8 +38,8 @@
 - Stop the project if no robust after-cost edge exists.
 - Synthetic verification is complete. Dukascopy permission is recorded, and two official JForex
   pilot acquisitions passed integrity, structure, quality, and repeatability checks on 2026-07-22.
-  Offline research remains blocked until modeled historical availability semantics are reviewed and
-  encoded without fabricating receipt times.
+  The modeled-availability adapter passes all four offline pilot scenarios. Performance research
+  remains blocked until a separately validated multi-year history covers enough market regimes.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

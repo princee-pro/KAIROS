@@ -160,5 +160,21 @@ counting callback-order changes. Its exit code `0` means that the comparison com
 blocking acquisition error; it does not mean that revisions were absent or that the data are
 research-ready. Inspect `revision_status`, `historical_revision_detected`, and `research_blockers`.
 
+After a clean comparison, apply the offline-only policy accepted in
+[ADR-0007](../adr/0007-modeled-historical-quote-availability.md) and verify every required replay
+scenario:
+
+```bash
+uv run python scripts/validate_dukascopy_replay.py \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/acquisition-manifest.json \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/acquisition-manifest.json
+```
+
+This gate permits deterministic adapter testing on the pilot only. It keeps
+`performance_research_ready=false` until a separately validated multi-year history exists. The
+modeled receipt and processing delays are sensitivity assumptions, not measured live latency.
+
 The completed 2026-07-22 pilot result is recorded in the
 [validation report](dukascopy-jforex-pilot-validation-2026-07-22.md). Raw files remain private.

@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from uuid import NAMESPACE_URL, uuid5
 
-from kairos.contracts import MarketQuoteV1
+from kairos.contracts import HistoricalMarketQuoteV1, MarketQuoteV1
 from kairos.replay import canonical_event_key
 from kairos.research.contracts import (
     ExecutableLabelV1,
@@ -41,6 +41,11 @@ def _regime(volatility_bps: Decimal, spread_bps: Decimal, config: FeatureConfigV
 def build_feature_rows(
     quotes: tuple[MarketQuoteV1, ...], config: FeatureConfigV1
 ) -> tuple[FeatureRowV1, ...]:
+    if any(isinstance(quote, HistoricalMarketQuoteV1) for quote in quotes):
+        raise ResearchDataError(
+            "historical_market_quote.v1 is pilot-replay evidence only; "
+            "an approved multi-year performance dataset manifest is required"
+        )
     ordered = tuple(sorted(quotes, key=canonical_event_key))
     if len(ordered) < config.lookback_quotes:
         raise ResearchDataError("not enough quotes for the configured feature lookback")

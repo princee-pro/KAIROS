@@ -7,11 +7,13 @@ The two private JForex acquisitions pass the KAIROS acquisition contract. Each c
 The two `ticks.csv` files are byte-for-byte identical, so no historical revision was observed in
 the repeat acquisition made 943.737 seconds after the first acquisition started.
 
-The acquisition, integrity, structure, and repeatability gates pass. The data are not yet permitted
-to enter features, labels, simulation, or model selection because the historical API supplies source
-event time but not the factual KAIROS receipt and processing-availability times required by
-[ADR-0002](../adr/0002-time-and-replay-semantics.md). KAIROS will not invent those timestamps.
-Checkpoint 0.5 remains locked, and the sealed final holdout remains unopened.
+The acquisition, integrity, structure, repeatability, modeled-availability, and adapter gates pass
+for pilot replay. [ADR-0007](../adr/0007-modeled-historical-quote-availability.md) resolves the
+missing historical receipt time with four explicit sensitivity scenarios; it does not claim those
+delays were observed live. All 485,431 rows replay deterministically in every scenario.
+
+Performance research remains blocked because one week cannot cover enough market regimes to fit or
+evaluate a strategy. Checkpoint 0.5 remains locked, and the sealed final holdout remains unopened.
 
 ## Gate decision
 
@@ -22,8 +24,9 @@ Checkpoint 0.5 remains locked, and the sealed final holdout remains unopened.
 | Row integrity | Pass | Hash, header, count, sequence, timestamp, instrument, numeric, and book invariants pass. |
 | Repeat acquisition | Pass | All 485,431 keyed rows and all file bytes are identical. |
 | Descriptive quality | Pass with warnings | Gaps and spread extremes are reported and preserved; the JForex application version is unknown. |
-| Point-in-time availability | Blocked | Factual receipt and feature-availability timestamps are absent from historical callbacks. |
-| Strategy evidence | Not evaluated | One pilot week cannot establish a profitable or generalizable edge. |
+| Point-in-time pilot replay | Pass with modeled timing | Four non-negative sensitivity scenarios are explicit, hashed, and self-describing. |
+| Adapter and deterministic replay | Pass | Every scenario converts and hashes all 485,431 events without a row-count or timing failure. |
+| Performance research | Blocked | One pilot week cannot establish a profitable or generalizable edge. |
 
 Here, “pass” means only that the supplied evidence is internally consistent for its stated purpose.
 It is not evidence of profitability, execution quality, or future performance.
@@ -162,7 +165,7 @@ The value is unusual but internally valid, appears identically in both acquisiti
 a low-activity period. It is preserved as a real cost observation rather than silently repaired.
 The observed bid range is 1.09103–1.10000 and the ask range is 1.09105–1.10002.
 
-## Remaining limitation: historical availability is modeled, not observed
+## Modeled availability is causal but not observed latency
 
 The callback `time` is a provider event timestamp. It is not the time KAIROS would have received
 the quote in a live feed, and it is not the time parsing and feature computation would have
@@ -170,18 +173,39 @@ completed. The two 2026 acquisition timestamps describe when the historical file
 them as 2024 replay availability would be wrong, while copying event time into receipt and
 availability fields without declaration would fabricate precision.
 
-Before ingestion, KAIROS needs a separately reviewed historical-replay policy that:
+KAIROS therefore uses the accepted offline-only policy in ADR-0007. It:
 
 1. labels receipt and processing latency as modeled rather than factual;
-2. uses only non-negative delays from provider event time;
-3. records every delay scenario and its hash in the derived dataset manifest;
-4. requires candidates to survive multiple adverse timing and execution-cost scenarios;
-5. preserves the raw callback file and acquisition timestamps as immutable lineage; and
-6. forbids using modeled historical timing as evidence of live latency or fillability.
+2. uses strictly positive receipt delay and non-negative processing delay;
+3. records the acquisition UUID, source hash, policy hash, scenario, delays, and both volumes in
+   every `historical_market_quote.v1` event;
+4. requires candidates to survive all timing scenarios plus separate execution-cost scenarios;
+5. preserves raw callback lineage without filling or resampling; and
+6. forbids using modeled timing as evidence of live latency or fillability.
 
-The next approved engineering step is to encode that policy in a versioned adapter and manifest,
-then run adapter, quality, replay, and leakage tests on this pilot without opening the sealed final
-holdout. No additional data download is required for that step.
+The policy hash is
+`f1bd329ca6700bec297ba99ee81bfa45bc182017d6d402f0a131c68d6c200cbc`.
+
+| Scenario | Receipt delay | Processing delay | Total delay | Replay-chain SHA-256 |
+| --- | ---: | ---: | ---: | --- |
+| `LOWER_BOUND` | 50 ms | 5 ms | 55 ms | `0f8ea3232fc24f2a9c16cd935e1cd2097546b5a0c09a073e6ec68e6ec0b2f5c0` |
+| `BASE` | 250 ms | 10 ms | 260 ms | `4f13dbd9ea08483238696e04e1e93e3c9ac4d0e4fb1a298c8637a040449c2d8b` |
+| `ADVERSE` | 1,000 ms | 25 ms | 1,025 ms | `abd5c7b88afc0a7943be402aed5038f9701db3dbc928fbf67de10974744ab0d2` |
+| `SEVERE` | 5,000 ms | 50 ms | 5,050 ms | `f3a12c00b6255db9e61f430defcc1d8faac15ba6ef32fecb1f5f4230e0dc0baf` |
+
+Every scenario contains 485,431 events. The modeled delay can place the last quote's availability a
+few milliseconds or seconds after the raw request boundary; this is expected because availability
+follows the provider event and is never pulled backward to fit the interval.
+
+## The pilot unlocks scale validation, not strategy fitting
+
+The pilot gate now reports `pilot_replay_ready=true` and `performance_research_ready=false`, with
+two explicit blockers: `MULTI_YEAR_HISTORY_NOT_ACQUIRED` and
+`PILOT_ONLY_NOT_PERFORMANCE_EVIDENCE`. The next approved step is a scalable, official-API multi-year
+acquisition plan with immutable partitions and repeated boundary checks. No strategy should be fit,
+tuned, ranked, or promoted on this one week. The feature builder enforces this boundary by rejecting
+the pilot historical-event contract until a reviewed multi-year dataset manifest and explicit
+performance-research authorization exist.
 
 ## Reproducible commands
 
@@ -201,7 +225,16 @@ uv run python scripts/compare_dukascopy_pilots.py \
   data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/acquisition-manifest.json \
   data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/ticks.csv \
   data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/acquisition-manifest.json
+
+uv run python scripts/validate_dukascopy_replay.py \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/acquisition-manifest.json \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/acquisition-manifest.json
 ```
 
 The comparator exit code `0` means the comparison itself completed without a blocking acquisition
 error. Its `revision_status` and `research_blockers` still govern whether downstream use is allowed.
+The replay validator then applies the accepted modeled-timing policy, streams every required
+scenario, and emits aggregate counts and deterministic replay-chain hashes without writing derived
+market data.
