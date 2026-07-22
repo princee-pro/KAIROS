@@ -34,9 +34,14 @@ Place the following files together outside Git:
 
 ```text
 data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/
-  ticks.csv
-  acquisition-manifest.json
-  exporter.log
+  <FIRST-ACQUISITION-UUID>/
+    ticks.csv
+    acquisition-manifest.json
+    exporter.log
+  <SECOND-ACQUISITION-UUID>/
+    ticks.csv
+    acquisition-manifest.json
+    exporter.log
   permission-email.pdf
   terms-of-use.pdf
 ```
@@ -131,10 +136,45 @@ Run the checked-in validator from the KAIROS repository root after the private f
 
 ```bash
 uv run python scripts/validate_dukascopy_pilot.py \
-  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/ticks.csv \
-  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/acquisition-manifest.json
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN>/acquisition-manifest.json
 ```
 
 Exit code `0` means only that the acquisition contract passed. The JSON report intentionally keeps
 `research_ready` false until the second acquisition is compared and the point-in-time availability
 policy is approved.
+
+Compare two separately generated acquisitions with:
+
+```bash
+uv run python scripts/compare_dukascopy_pilots.py \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/acquisition-manifest.json \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/acquisition-manifest.json
+```
+
+The comparator requires two distinct acquisition IDs, revalidates both inputs, checks exact bytes,
+and, when bytes differ, compares canonical numeric values by event-time key while separately
+counting callback-order changes. Its exit code `0` means that the comparison completed without a
+blocking acquisition error; it does not mean that revisions were absent or that the data are
+research-ready. Inspect `revision_status`, `historical_revision_detected`, and `research_blockers`.
+
+After a clean comparison, apply the offline-only policy accepted in
+[ADR-0007](../adr/0007-modeled-historical-quote-availability.md) and verify every required replay
+scenario:
+
+```bash
+uv run python scripts/validate_dukascopy_replay.py \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-1>/acquisition-manifest.json \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/ticks.csv \
+  data/raw/eur_usd/dukascopy/jforex-pilot-2024-01-08/<RUN-2>/acquisition-manifest.json
+```
+
+This gate permits deterministic adapter testing on the pilot only. It keeps
+`performance_research_ready=false` until a separately validated multi-year history exists. The
+modeled receipt and processing delays are sensitivity assumptions, not measured live latency.
+
+The completed 2026-07-22 pilot result is recorded in the
+[validation report](dukascopy-jforex-pilot-validation-2026-07-22.md). Raw files remain private.

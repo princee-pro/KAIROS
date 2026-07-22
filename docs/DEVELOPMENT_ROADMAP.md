@@ -36,8 +36,10 @@
 - Nested tuning and untouched final holdout.
 - Trial registry, calibration, adverse costs, and regime reporting.
 - Stop the project if no robust after-cost edge exists.
-- Synthetic verification is complete. Dukascopy permission is recorded, but the official JForex
-  pilot and its point-in-time technical validation are not yet present.
+- Synthetic verification is complete. Dukascopy permission is recorded, and two official JForex
+  pilot acquisitions passed integrity, structure, quality, and repeatability checks on 2026-07-22.
+  The modeled-availability adapter passes all four offline pilot scenarios. Performance research
+  remains blocked until a separately validated multi-year history covers enough market regimes.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

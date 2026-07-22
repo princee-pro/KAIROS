@@ -9,13 +9,28 @@ from kairos.data.codec import (
     parse_event_json,
 )
 from kairos.data.dukascopy_jforex import (
+    DukascopyPilotComparisonFindingCode,
+    DukascopyPilotComparisonFindingV1,
+    DukascopyPilotComparisonV1,
     DukascopyPilotFindingCode,
     DukascopyPilotFindingSeverity,
     DukascopyPilotFindingV1,
     DukascopyPilotInputError,
     DukascopyPilotManifestV1,
     DukascopyPilotReportV1,
+    DukascopyPilotRevisionStatus,
+    compare_dukascopy_pilots,
     validate_dukascopy_pilot,
+)
+from kairos.data.dukascopy_replay import (
+    STANDARD_DUKASCOPY_REPLAY_POLICY_V1,
+    DukascopyHistoricalReplayPolicyV1,
+    DukascopyPilotReplayGateV1,
+    DukascopyReplayGateError,
+    DukascopyReplayScenarioName,
+    DukascopyReplayScenarioV1,
+    build_dukascopy_pilot_replay_gate,
+    iter_dukascopy_historical_quotes,
 )
 from kairos.data.jsonl import JsonlReadError, iter_jsonl, write_jsonl
 from kairos.data.manifest import (
@@ -43,16 +58,26 @@ from kairos.data.raw_store import (
 )
 
 __all__ = [
+    "STANDARD_DUKASCOPY_REPLAY_POLICY_V1",
     "AppendOnlyEventStore",
     "DataQualityGate",
     "DatasetFileV1",
     "DatasetManifestV1",
+    "DukascopyHistoricalReplayPolicyV1",
+    "DukascopyPilotComparisonFindingCode",
+    "DukascopyPilotComparisonFindingV1",
+    "DukascopyPilotComparisonV1",
     "DukascopyPilotFindingCode",
     "DukascopyPilotFindingSeverity",
     "DukascopyPilotFindingV1",
     "DukascopyPilotInputError",
     "DukascopyPilotManifestV1",
+    "DukascopyPilotReplayGateV1",
     "DukascopyPilotReportV1",
+    "DukascopyPilotRevisionStatus",
+    "DukascopyReplayGateError",
+    "DukascopyReplayScenarioName",
+    "DukascopyReplayScenarioV1",
     "DuplicateStoredEventError",
     "EventDecodeError",
     "JsonlReadError",
@@ -67,9 +92,12 @@ __all__ = [
     "RawStoreLockedError",
     "StoreVerificationV1",
     "UnsupportedEventSchemaError",
+    "build_dukascopy_pilot_replay_gate",
     "build_manifest",
+    "compare_dukascopy_pilots",
     "event_json",
     "event_sha256",
+    "iter_dukascopy_historical_quotes",
     "iter_jsonl",
     "iter_parquet",
     "parse_event",

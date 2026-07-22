@@ -9,7 +9,12 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from kairos.contracts import EconomicReleaseV1, MarketQuoteV1, ReplayEventV1
+from kairos.contracts import (
+    EconomicReleaseV1,
+    HistoricalMarketQuoteV1,
+    MarketQuoteV1,
+    ReplayEventV1,
+)
 from kairos.replay import canonical_event_bytes
 
 
@@ -25,6 +30,8 @@ def parse_event(document: Mapping[str, Any]) -> ReplayEventV1:
     """Dispatch a document to the exact immutable contract version it declares."""
     schema_version = document.get("schema_version")
     try:
+        if schema_version == "historical_market_quote.v1":
+            return HistoricalMarketQuoteV1.model_validate(document)
         if schema_version == "market_quote.v1":
             return MarketQuoteV1.model_validate(document)
         if schema_version == "economic_release.v1":
