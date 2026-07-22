@@ -42,10 +42,10 @@
   remains blocked until a separately validated multi-year history covers enough market regimes.
 - The ADR-0008 partitioned exporter, batch validator, boundary reconciler, repeat comparator, and
   private evidence hashes are implemented. Compilation and the first one-week partitioned runtime
-  batch passed on 2026-07-22, including byte identity with the earlier pilots. A second independent
-  partitioned batch and a multi-partition boundary smoke remain required. No multi-year acquisition
-  has started. The exact range, resource budget, regime coverage, and sealed holdout boundary must
-  be approved first.
+  batch passed on 2026-07-22, including byte identity with the earlier pilots. The second independent
+  one-week batch and its revision comparison also pass with byte-identical partitions. A controlled
+  multi-partition boundary smoke remains required. No multi-year acquisition has started. The exact
+  range, resource budget, regime coverage, and sealed holdout boundary must be approved first.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

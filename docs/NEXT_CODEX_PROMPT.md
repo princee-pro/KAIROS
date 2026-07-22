@@ -27,15 +27,17 @@ account information outside Git. Never request or store user credentials.
 Preserve the two private acquisitions and their hashes without transformation; never commit them.
 Use the checked-in validators, replay gate, ADR-0007, and ADR-0008 when rechecking evidence. The
 partitioned official-JForex exporter and Python batch/evidence validators are implemented. The
-exporter compiled successfully in JForex demo, and its first controlled one-week partitioned batch
-passed with 485,431 rows that were byte-identical after decompression to both earlier pilots. Obtain
-one second independent partitioned run for that exact week, validate it, and compare the two batches
-before authorizing a two-partition boundary smoke. No multi-year batch has been acquired. Before a
-large run, define a resource-aware date range, regime-coverage goal, and sealed final-holdout
-boundary without opening that holdout. Keep every raw partition and evidence file private. Do not
-fit, tune, rank, or promote a strategy using the one-week pilot. Only two clean repeated multi-year
-batches may proceed to derived-data design, and every candidate must later survive the full
-modeled-availability grid plus separate adverse execution-cost scenarios.
+exporter compiled successfully in JForex demo. Two controlled one-week partitioned batches passed
+independently with 485,431 rows each, their partition bytes were identical, and their decompressed
+bytes matched both earlier pilots. The repeat comparison passes with no revised, missing, extra, or
+sequence-mismatched row. Next run one controlled two-partition boundary smoke for
+`[2024-01-08T00:00:00Z, 2024-01-22T00:00:00Z)` with seven-day partitions; validate it before
+authorizing its repeat. No multi-year batch has been acquired. Before a large run, define a
+resource-aware date range, regime-coverage goal, and sealed final-holdout boundary without opening
+that holdout. Keep every raw partition and evidence file private. Do not fit, tune, rank, or promote
+a strategy using the one-week pilot. Only two clean repeated multi-year batches may proceed to
+derived-data design, and every candidate must later survive the full modeled-availability grid plus
+separate adverse execution-cost scenarios.
 
 Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
 credentials, executable orders, live data, paper-production services, or profitability claims.

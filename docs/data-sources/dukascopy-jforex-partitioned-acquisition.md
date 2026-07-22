@@ -4,9 +4,9 @@
 
 The acquisition software and validators are implemented and tested. On 2026-07-22, the checked-in
 exporter compiled successfully in JForex demo and its first controlled one-week runtime batch passed
-validation. Its decompressed payload was byte-identical to both earlier official-JForex pilots. A
-second independent partitioned batch is still required. No multi-year batch has been authorized or
-downloaded.
+validation. A second independent one-week batch also passed, and the two compressed partitions were
+byte-identical with zero revised rows. A controlled two-partition boundary smoke is next. No
+multi-year batch has been authorized or downloaded.
 
 Do not select the final multi-year dates until storage sizing, regime coverage, and the sealed
 holdout boundary are recorded. Do not use the website CSV exporter or an unofficial `.bi5`
@@ -69,8 +69,8 @@ the JForex Local Run dialog.
 
 ## Phase C — acquire twice in JForex
 
-Status: the first one-week batch passed. Repeat the exact plan once into a distinct UUID directory;
-do not change the dates or start a multi-year range yet.
+Status: both one-week batches passed independently and their comparison reports `BYTE_IDENTICAL`.
+Do not repeat that plan again or start a multi-year range yet.
 
 For each of two independent runs:
 

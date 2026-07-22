@@ -65,7 +65,8 @@ reviewed the date range, storage budget, regime coverage, and sealed final-holdo
 complete compile, acquisition, validation, comparison, and private-evidence instructions are in the
 [partitioned acquisition runbook](../../docs/data-sources/dukascopy-jforex-partitioned-acquisition.md).
 
-The partitioned source passed compilation and one controlled one-week runtime acquisition in the
-user's JForex demo environment on 2026-07-22. The batch passed validation, and its decompressed tick
-bytes were identical to both earlier official-JForex pilots. A second independent partitioned run
-is the next external gate; no large download or performance research is authorized.
+The partitioned source passed compilation and two controlled one-week runtime acquisitions in the
+user's JForex demo environment on 2026-07-22. Both batches passed independently, their compressed
+partitions were byte-identical, and their decompressed tick bytes were identical to both earlier
+official-JForex pilots. A controlled two-partition boundary smoke is the next external gate; no
+large download or performance research is authorized.
