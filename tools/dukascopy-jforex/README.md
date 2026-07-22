@@ -64,10 +64,15 @@ Its defaults cover only the validated one-week pilot. Do not start a multi-year 
 reviewed the date range, storage budget, regime coverage, and sealed final-holdout boundary. The
 complete compile, acquisition, validation, comparison, and private-evidence instructions are in the
 [partitioned acquisition runbook](../../docs/data-sources/dukascopy-jforex-partitioned-acquisition.md).
+The separate
+[multi-year preflight](../../docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md)
+is a blocked proposal, not permission to start JForex.
 
 The partitioned source passed compilation and two controlled one-week runtime acquisitions in the
 user's JForex demo environment on 2026-07-22. Both batches passed independently, their compressed
 partitions were byte-identical, and their decompressed tick bytes were identical to both earlier
 official-JForex pilots. The first controlled two-partition boundary smoke subsequently passed with
-two complete partitions and one clean adjacent boundary. Its independent repeat is the next gate;
-no large download or performance research is authorized.
+two complete partitions and one clean adjacent boundary. Its independent repeat also passed: both
+partitions were byte-identical and all 963,951 keyed rows were unchanged. No large download or
+performance research is authorized until the range, storage, regime, holdout, and source-evidence
+review passes.

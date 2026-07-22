@@ -215,7 +215,11 @@ callbacks, frozen manifests, exact boundary reconciliation, repeated-batch revis
 private evidence hashing. No multi-year data have been downloaded. The next action is a reviewed
 date-range, storage, regime-coverage, and sealed-holdout plan. The partitioned source has now
 compiled in JForex demo. Two independent one-week runtime batches passed, their compressed
-partitions were byte-identical, and their decompressed bytes matched both earlier pilots. The first
-controlled two-partition boundary smoke also passed with one clean adjacent boundary; its repeat is
-required before any large acquisition. Performance research remains blocked. Checkpoint 0.5 remains
-locked; neither synthetic fixtures nor the pilot smoke establishes an edge.
+partitions were byte-identical, and their decompressed bytes matched both earlier pilots. Two
+independent two-partition boundary-smoke batches also passed: both partitions were byte-identical,
+all 963,951 keyed rows were unchanged, and the adjacent boundary was clean in each run. No further
+JForex run is approved until the exact range, private storage budget, regime target, sealed holdout,
+and private source evidence are reviewed. Performance research remains blocked. Checkpoint 0.5
+remains locked; neither synthetic fixtures nor the pilot smoke establishes an edge.
+The proposed, still-blocked interval, storage budget, and holdout roles are recorded in the
+[`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

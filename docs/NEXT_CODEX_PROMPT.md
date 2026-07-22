@@ -35,13 +35,16 @@ bytes matched both earlier pilots. The repeat comparison passes with no revised,
 sequence-mismatched row. The first controlled two-partition boundary smoke for
 `[2024-01-08T00:00:00Z, 2024-01-22T00:00:00Z)` also passed: both partitions validate, one adjacent
 boundary is strictly increasing, and partition 0 remains byte-identical to the earlier one-week
-pulls. Obtain one independent repeat of that exact two-partition plan, validate it, and compare both
-partitions. No multi-year batch has been acquired. Before a large run, define a resource-aware date
-range, regime-coverage goal, and sealed final-holdout boundary without opening that holdout. Keep
-every raw partition and evidence file private. Do not fit, tune, rank, or promote a strategy using
-the one-week pilot. Only two clean repeated multi-year batches may proceed to derived-data design,
-and every candidate must later survive the full modeled-availability grid plus separate adverse
-execution-cost scenarios.
+pulls. Its independent repeat also passes: the UUIDs differ, both compressed partitions are
+byte-identical, all 963,951 keyed rows are unchanged, and no revised, missing, extra, or
+sequence-mismatched row was found. No multi-year batch has been acquired. Before a large run, define
+a resource-aware date range, regime-coverage goal, and sealed final-holdout boundary without opening
+that holdout; freeze and verify the private source-evidence manifest as well. Keep every raw
+partition and evidence file private. Review the proposed values and unresolved gates in
+`docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md`; it is not a run
+authorization. Do not fit, tune, rank, or promote a strategy using the pilot. Only two clean repeated
+multi-year batches may proceed to derived-data design, and every candidate must later survive the
+full modeled-availability grid plus separate adverse execution-cost scenarios.
 
 Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
 credentials, executable orders, live data, paper-production services, or profitability claims.

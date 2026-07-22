@@ -43,10 +43,12 @@
 - The ADR-0008 partitioned exporter, batch validator, boundary reconciler, repeat comparator, and
   private evidence hashes are implemented. Compilation and the first one-week partitioned runtime
   batch passed on 2026-07-22, including byte identity with the earlier pilots. The second independent
-  one-week batch and its revision comparison also pass with byte-identical partitions. The first
-  controlled two-partition smoke passes with one clean adjacent boundary; its repeat comparison
-  remains required. No multi-year acquisition has started. The exact range, resource budget,
-  regime coverage, and sealed holdout boundary must be approved first.
+  one-week batch and its revision comparison also pass with byte-identical partitions. Two
+  independent controlled two-partition smokes pass with byte-identical partitions, 963,951 unchanged
+  keyed rows, and one clean adjacent boundary per batch. No multi-year acquisition has started. The
+  exact range, resource budget, regime coverage, sealed holdout boundary, and private source evidence
+  must be approved first. A no-download multi-year preflight now proposes those boundaries and
+  remains blocked on target-drive capacity and the complete private permission PDF.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

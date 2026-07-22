@@ -5,16 +5,19 @@
 The acquisition software and validators are implemented and tested. On 2026-07-22, the checked-in
 exporter compiled successfully in JForex demo and its first controlled one-week runtime batch passed
 validation. A second independent one-week batch also passed, and the two compressed partitions were
-byte-identical with zero revised rows. The first controlled two-partition boundary smoke also
-passed, including one clean adjacent boundary. Its independent repeat is next. No multi-year batch
-has been authorized or downloaded.
+byte-identical with zero revised rows. Two independent controlled two-partition boundary smokes also
+passed: both partitions were byte-identical, all 963,951 keyed rows were unchanged, and each batch
+had one clean adjacent boundary. No multi-year batch has been authorized or downloaded.
 
 The hashes and aggregate boundary evidence are recorded in the
 [two-partition smoke validation](dukascopy-jforex-two-partition-smoke-validation-2026-07-22.md).
+The proposed range, storage estimates, chronological roles, and unresolved authorization gates are
+recorded in the
+[multi-year preflight](dukascopy-jforex-multiyear-preflight-2026-07-22.md).
 
-Do not select the final multi-year dates until storage sizing, regime coverage, and the sealed
-holdout boundary are recorded. Do not use the website CSV exporter or an unofficial `.bi5`
-downloader.
+Do not approve the proposed multi-year dates until target-drive capacity is confirmed and the
+private source-evidence manifest passes. Do not use the website CSV exporter or an unofficial
+`.bi5` downloader.
 
 ## What the new exporter does
 
@@ -74,7 +77,7 @@ the JForex Local Run dialog.
 ## Phase C — acquire twice in JForex
 
 Status: both one-week batches passed independently and their comparison reports `BYTE_IDENTICAL`.
-The first two-partition smoke also passed. Repeat only that exact two-partition plan once; do not
+Both independent two-partition boundary batches also passed and compare as `BYTE_IDENTICAL`. Do not
 start a multi-year range yet.
 
 For each of two independent runs:
