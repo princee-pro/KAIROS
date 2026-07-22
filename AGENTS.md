@@ -16,8 +16,9 @@ without valid out-of-sample evidence.
 - Do not connect an LLM or predictive model to execution.
 - Do not implement martingale, grid recovery, averaging down, or leverage escalation.
 - Only synthetic data are checked in. They may verify mechanics but can never promote a model.
-- Dukascopy permission is recorded for the user's private research use, but only an official JForex
-  API pilot is approved for evaluation. Its technical and point-in-time gates remain blocked.
+- Dukascopy permission is recorded for the user's private research use. Two official JForex API
+  pilot acquisitions passed technical validation and were byte-identical on 2026-07-22. The
+  point-in-time availability gate remains blocked.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -51,10 +52,11 @@ npm run build
 
 ## Next approved work package
 
-Acquire and validate the private one-week Dukascopy JForex pilot defined in
-`docs/data-sources/dukascopy-jforex-pilot.md` without weakening the completed Foundation 0.4
-controls. Record provenance, acquisition and event timestamps, API versions, callback order,
-revision comparison, availability semantics, and the manifest; run quality and leakage gates before
-any candidate research. Do not use the website CSV sample or unofficial `.bi5` access. Do not
-implement Checkpoint 0.5 services, open the final holdout, or promote a model without a separate
-reviewed decision.
+Use the validated private one-week Dukascopy JForex pilot recorded in
+`docs/data-sources/dukascopy-jforex-pilot-validation-2026-07-22.md` without weakening the completed
+Foundation 0.4 controls. Define and review an explicit modeled historical-replay availability
+policy, then implement a versioned adapter and derived manifest that preserve raw lineage and make
+every timing assumption auditable. Run quality, replay, and leakage gates before any candidate
+research. Do not use the website CSV sample or unofficial `.bi5` access. Do not implement
+Checkpoint 0.5 services, open the final holdout, or promote a model without a separate reviewed
+decision.

@@ -10,8 +10,11 @@ from pathlib import Path
 import pytest
 
 from kairos.data import (
+    DukascopyPilotComparisonFindingCode,
     DukascopyPilotFindingCode,
     DukascopyPilotInputError,
+    DukascopyPilotRevisionStatus,
+    compare_dukascopy_pilots,
     sha256_file,
     validate_dukascopy_pilot,
 )
@@ -47,11 +50,14 @@ def _row(**changes: str) -> dict[str, str]:
 def _write_pilot(
     tmp_path: Path,
     *,
+    name: str = "pilot",
     rows: Iterable[Mapping[str, str]] = (BASE_ROW,),
     header: tuple[str, ...] = HEADER,
     manifest_changes: Mapping[str, object] | None = None,
 ) -> tuple[Path, Path]:
-    ticks = tmp_path / "ticks.csv"
+    folder = tmp_path / name
+    folder.mkdir(parents=True, exist_ok=True)
+    ticks = folder / "ticks.csv"
     materialized = tuple(rows)
     with ticks.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=header, extrasaction="ignore")
@@ -76,7 +82,7 @@ def _write_pilot(
     }
     if manifest_changes:
         manifest.update(manifest_changes)
-    manifest_path = tmp_path / "acquisition-manifest.json"
+    manifest_path = folder / "acquisition-manifest.json"
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     return ticks, manifest_path
 
@@ -281,3 +287,182 @@ def test_finding_samples_are_bounded(tmp_path: Path) -> None:
 
     assert finding.count == 5
     assert len(finding.sample_messages) == 3
+
+
+def test_distinct_byte_identical_acquisitions_resolve_revision_gate(tmp_path: Path) -> None:
+    rows = (
+        BASE_ROW,
+        _row(
+            callback_sequence="2",
+            event_time_epoch_ms="1704672001000",
+            event_time_utc="2024-01-08T00:00:01.000Z",
+        ),
+    )
+    left_ticks, left_manifest = _write_pilot(tmp_path, name="left", rows=rows)
+    right_ticks, right_manifest = _write_pilot(
+        tmp_path,
+        name="right",
+        rows=rows,
+        manifest_changes={
+            "acquisition_run_id": "32000000-0000-0000-0000-000000000002",
+            "acquisition_started_utc": "2026-07-22T10:02:00.000Z",
+            "acquisition_finished_utc": "2026-07-22T10:03:00.000Z",
+        },
+    )
+
+    report = compare_dukascopy_pilots(
+        left_ticks,
+        left_manifest,
+        right_ticks,
+        right_manifest,
+    )
+
+    assert report.comparison_passed
+    assert report.byte_identical
+    assert report.revision_status is DukascopyPilotRevisionStatus.BYTE_IDENTICAL
+    assert not report.historical_revision_detected
+    assert report.acquisition_start_separation_ms == 120_000
+    assert report.unchanged_key_rows == 2
+    assert report.revised_key_rows == 0
+    assert report.left_only_key_rows == 0
+    assert report.right_only_key_rows == 0
+    assert report.callback_sequence_mismatch_rows == 0
+    assert report.research_blockers == ("POINT_IN_TIME_AVAILABILITY_POLICY_UNRESOLVED",)
+
+
+def test_semantically_identical_ticks_report_serialization_change(tmp_path: Path) -> None:
+    left_ticks, left_manifest = _write_pilot(
+        tmp_path,
+        name="left",
+        rows=(
+            BASE_ROW,
+            _row(callback_sequence="2", bid="1.10001", ask="1.10011"),
+        ),
+    )
+    right_ticks, right_manifest = _write_pilot(
+        tmp_path,
+        name="right",
+        rows=(
+            _row(bid="1.1000", ask="1.100100"),
+            _row(callback_sequence="2", bid="1.100010", ask="1.100110"),
+        ),
+        manifest_changes={
+            "acquisition_run_id": "32000000-0000-0000-0000-000000000002",
+            "acquisition_started_utc": "2026-07-22T10:02:00.000Z",
+            "acquisition_finished_utc": "2026-07-22T10:03:00.000Z",
+            "jforex_api_version": "2.14-test",
+        },
+    )
+
+    report = compare_dukascopy_pilots(
+        left_ticks,
+        left_manifest,
+        right_ticks,
+        right_manifest,
+    )
+
+    assert report.comparison_passed
+    assert not report.byte_identical
+    assert report.revision_status is DukascopyPilotRevisionStatus.SEMANTICALLY_IDENTICAL
+    assert report.unchanged_key_rows == 2
+    assert {finding.code for finding in report.findings} == {
+        DukascopyPilotComparisonFindingCode.JFOREX_VERSION_MISMATCH,
+        DukascopyPilotComparisonFindingCode.SERIALIZATION_CHANGED,
+    }
+
+
+def test_keyed_comparison_detects_revised_and_one_sided_rows(tmp_path: Path) -> None:
+    left_rows = (
+        BASE_ROW,
+        _row(
+            callback_sequence="2",
+            event_time_epoch_ms="1704672002000",
+            event_time_utc="2024-01-08T00:00:02.000Z",
+        ),
+        _row(
+            callback_sequence="3",
+            event_time_epoch_ms="1704672003000",
+            event_time_utc="2024-01-08T00:00:03.000Z",
+        ),
+    )
+    right_rows = (
+        _row(ask="1.10020"),
+        _row(
+            callback_sequence="2",
+            event_time_epoch_ms="1704672001000",
+            event_time_utc="2024-01-08T00:00:01.000Z",
+        ),
+        _row(
+            callback_sequence="3",
+            event_time_epoch_ms="1704672002000",
+            event_time_utc="2024-01-08T00:00:02.000Z",
+        ),
+    )
+    left_ticks, left_manifest = _write_pilot(tmp_path, name="left", rows=left_rows)
+    right_ticks, right_manifest = _write_pilot(
+        tmp_path,
+        name="right",
+        rows=right_rows,
+        manifest_changes={
+            "acquisition_run_id": "32000000-0000-0000-0000-000000000002",
+            "acquisition_started_utc": "2026-07-22T10:02:00.000Z",
+            "acquisition_finished_utc": "2026-07-22T10:03:00.000Z",
+        },
+    )
+
+    report = compare_dukascopy_pilots(
+        left_ticks,
+        left_manifest,
+        right_ticks,
+        right_manifest,
+    )
+
+    assert report.comparison_passed
+    assert report.historical_revision_detected
+    assert report.revision_status is DukascopyPilotRevisionStatus.REVISION_DETECTED
+    assert report.unchanged_key_rows == 1
+    assert report.revised_key_rows == 1
+    assert report.left_only_key_rows == 1
+    assert report.right_only_key_rows == 1
+    assert report.callback_sequence_mismatch_rows == 1
+    assert "HISTORICAL_REVISION_REVIEW_REQUIRED" in report.research_blockers
+
+
+def test_comparison_fails_closed_for_same_or_invalid_acquisition(tmp_path: Path) -> None:
+    left_ticks, left_manifest = _write_pilot(tmp_path, name="left")
+    same_ticks, same_manifest = _write_pilot(tmp_path, name="same")
+
+    same = compare_dukascopy_pilots(
+        left_ticks,
+        left_manifest,
+        same_ticks,
+        same_manifest,
+    )
+
+    assert not same.comparison_passed
+    assert same.revision_status is DukascopyPilotRevisionStatus.NOT_COMPARABLE
+    assert {finding.code for finding in same.findings} == {
+        DukascopyPilotComparisonFindingCode.SAME_ACQUISITION_RUN
+    }
+
+    invalid_ticks, invalid_manifest = _write_pilot(
+        tmp_path,
+        name="invalid",
+        manifest_changes={
+            "acquisition_run_id": "32000000-0000-0000-0000-000000000002",
+            "acquisition_started_utc": "2026-07-22T10:02:00.000Z",
+            "acquisition_finished_utc": "2026-07-22T10:03:00.000Z",
+            "all_data_loaded": False,
+        },
+    )
+    invalid = compare_dukascopy_pilots(
+        left_ticks,
+        left_manifest,
+        invalid_ticks,
+        invalid_manifest,
+    )
+
+    assert not invalid.comparison_passed
+    assert {finding.code for finding in invalid.findings} == {
+        DukascopyPilotComparisonFindingCode.ACQUISITION_VALIDATION_FAILED
+    }

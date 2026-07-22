@@ -197,13 +197,15 @@ tools/dukascopy-jforex/ historical-only official-API pilot exporter; no order en
 Foundation 0.4 mechanics are complete, but real performance research still requires a licensed,
 point-in-time EUR/USD historical dataset with defensible availability timestamps and spread data.
 Dukascopy Support supplied written permission on 2026-07-21 for the private research uses described
-by the user and directed the project to its official JForex Strategy API. The permission gate is now
-passed for that narrow use; the technical evidence gate is not. The supplied website CSVs cover only
-one hour, lose sub-second ordering, and lack receipt, revision, and availability semantics, so they
-remain format samples rather than research evidence. See the
+by the user and directed the project to its official JForex Strategy API. Two private one-week API
+acquisitions passed the technical contract on 2026-07-22 and returned byte-identical tick payloads;
+the acquisition and repeatability gates now pass. The supplied website CSVs still remain format
+samples rather than research evidence. See the
 [`intake decision`](docs/data-sources/dukascopy-intake-2026-07-18.md) and
-[`official API pilot contract`](docs/data-sources/dukascopy-jforex-pilot.md).
+[`official API pilot validation`](docs/data-sources/dukascopy-jforex-pilot-validation-2026-07-22.md).
 
-The next approved action is a private one-week JForex API pilot followed by immutable hashing,
-rerun-difference analysis, quality checks, and a point-in-time review. Checkpoint 0.5 remains locked;
-the current synthetic fixtures and any unvalidated pilot cannot establish an edge.
+The next approved action is a reviewed historical-replay availability policy followed by a
+versioned JForex adapter, derived manifest, and quality/leakage checks. Historical callbacks do not
+contain factual KAIROS receipt or processing-availability timestamps, so KAIROS will not invent
+them. Checkpoint 0.5 remains locked; neither synthetic fixtures nor this one-week pilot establishes
+an edge.
