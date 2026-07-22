@@ -18,8 +18,9 @@ without valid out-of-sample evidence.
 - Only synthetic data are checked in. They may verify mechanics but can never promote a model.
 - Dukascopy permission is recorded for the user's private research use. Two official JForex API
   pilot acquisitions passed technical validation and were byte-identical on 2026-07-22. The
-  offline modeled-availability adapter passes all required pilot scenarios. Performance research
-  remains blocked until multi-year history is acquired and validated.
+  offline modeled-availability adapter passes all required pilot scenarios. The partitioned batch
+  exporter and validators are implemented, but no multi-year batch has been acquired. Performance
+  research remains blocked until multi-year history is acquired and validated.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -53,11 +54,11 @@ npm run build
 
 ## Next approved work package
 
-Use the validated private one-week Dukascopy JForex pilot recorded in
-`docs/data-sources/dukascopy-jforex-pilot-validation-2026-07-22.md` without weakening the completed
-Foundation 0.4 controls. The next work is a scalable official-JForex multi-year acquisition design:
-immutable time partitions, boundary reconciliation, repeat acquisitions, frozen raw manifests, and
-license/provenance evidence. Validate every partition before building derived datasets under
-ADR-0007, and require every timing scenario in research. Do not fit or tune a strategy on the pilot,
-use the website CSV sample, or access unofficial `.bi5` files. Do not implement Checkpoint 0.5
-services, open the final holdout, or promote a model without a separate reviewed decision.
+Preserve the validated pilot and the partitioned official-JForex design in ADR-0008. Before any
+large acquisition, define and review the exact date range, storage budget, regime-coverage target,
+and sealed final-holdout boundary. Confirm `KairosPartitionedTickExporter` compiles in the user's
+JForex demo environment without changing its safety boundary. Then acquire two separate complete
+batches, validate every partition and boundary, verify private source evidence, and compare every
+partition before derived records are permitted under ADR-0007. Do not fit or tune a strategy on the
+pilot, use the website CSV sample, access unofficial `.bi5` files, implement Checkpoint 0.5 services,
+open the final holdout, or promote a model without a separate reviewed decision.

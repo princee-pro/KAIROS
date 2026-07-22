@@ -40,6 +40,9 @@
   pilot acquisitions passed integrity, structure, quality, and repeatability checks on 2026-07-22.
   The modeled-availability adapter passes all four offline pilot scenarios. Performance research
   remains blocked until a separately validated multi-year history covers enough market regimes.
+- The ADR-0008 partitioned exporter, batch validator, boundary reconciler, repeat comparator, and
+  private evidence hashes are implemented. No multi-year acquisition has started. The exact range,
+  resource budget, regime coverage, and sealed holdout boundary must be approved first.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

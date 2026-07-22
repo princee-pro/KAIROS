@@ -23,12 +23,15 @@ defined by the acquisition contract. Keep raw ticks, permission evidence, terms,
 account information outside Git. Never request or store user credentials.
 
 Preserve the two private acquisitions and their hashes without transformation; never commit them.
-Use the checked-in validators, comparator, replay gate, and ADR-0007 when rechecking evidence. The
-next implementation is a scalable official-JForex multi-year acquisition path with immutable time
-partitions, exact boundary reconciliation, repeat pulls, and aggregate validation manifests. Keep
-every raw partition private. Do not fit, tune, rank, or promote a strategy using the one-week pilot.
-Only a validated multi-year dataset may enter candidate research, and every candidate must survive
-the full modeled-availability grid plus separate adverse execution-cost scenarios.
+Use the checked-in validators, replay gate, ADR-0007, and ADR-0008 when rechecking evidence. The
+partitioned official-JForex exporter and Python batch/evidence validators are implemented, but no
+multi-year batch has been acquired. First define a resource-aware date range, regime-coverage goal,
+and sealed final-holdout boundary without opening that holdout. Then obtain a compile-only result for
+`KairosPartitionedTickExporter` from the user's JForex demo environment. Do not start a large export
+until those decisions pass review. Keep every raw partition and evidence file private. Do not fit,
+tune, rank, or promote a strategy using the one-week pilot. Only two clean repeated multi-year
+batches may proceed to derived-data design, and every candidate must later survive the full
+modeled-availability grid plus separate adverse execution-cost scenarios.
 
 Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
 credentials, executable orders, live data, paper-production services, or profitability claims.

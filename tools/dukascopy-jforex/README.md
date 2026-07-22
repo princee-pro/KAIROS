@@ -1,4 +1,4 @@
-# KAIROS JForex historical exporter
+# KAIROS JForex historical exporters
 
 `KairosHistoricalTickExporter.java` is a historical-only JForex strategy for the fixed Foundation
 0.4 EUR/USD pilot. It never obtains an order engine, reads account fields, or submits an order. It
@@ -45,5 +45,26 @@ Successful Java compilation proves API compatibility only; JForex must still rep
 `allDataLoaded=true`, and the generated files must pass `scripts/validate_dukascopy_pilot.py` before
 any data can be considered technically accepted.
 
-The validator will continue to report `research_ready=false` until two acquisitions are compared
-and KAIROS approves an explicit point-in-time availability policy.
+The pilot validator remains intentionally scoped to that exact week. Its two acquisitions have now
+been compared, and the modeled availability policy is recorded in ADR-0007.
+
+## Partitioned acquisition exporter
+
+`KairosPartitionedTickExporter.java` is the separate scalable acquisition strategy accepted in
+ADR-0008. It preserves the same historical-only safety boundary while adding:
+
+- Local Run parameters for inclusive start, exclusive end, and fixed partition days;
+- exact half-open UTC plans translated to inclusive JForex millisecond requests;
+- sequential requests so callback ownership is unambiguous;
+- independently hashed `ticks.csv.gz` and partition manifests;
+- a final batch manifest that freezes the plan and every partition; and
+- automatic stop on completion or the first failure.
+
+Its defaults cover only the validated one-week pilot. Do not start a multi-year run until KAIROS has
+reviewed the date range, storage budget, regime coverage, and sealed final-holdout boundary. The
+complete compile, acquisition, validation, comparison, and private-evidence instructions are in the
+[partitioned acquisition runbook](../../docs/data-sources/dukascopy-jforex-partitioned-acquisition.md).
+
+The partitioned source has repository-level static safety tests but has not yet been compiled inside
+the user's JForex installation. Compilation in JForex is the next external compatibility gate; it
+does not authorize a large download or make any dataset research-ready.

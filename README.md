@@ -30,6 +30,8 @@ This repository currently contains:
 - calibration bins, volatility/spread regime reporting, and adverse-cost scenarios;
 - a write-once final-holdout ledger and append-only hash-chained trial registry;
 - synthetic walk-forward verification that correctly blocks promotion and reports losing folds;
+- official-JForex acquisition contracts with immutable gzip partitions, exact boundary checks,
+  repeated-batch revision comparison, and private source-evidence hashes;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -189,7 +191,7 @@ tests/                 invariant, ordering, hashing, and safety tests
 scripts/               money-free local demonstrations
 docs/adr/              architecture decisions and non-negotiable boundaries
 frontend/              local research console using synthetic UI data
-tools/dukascopy-jforex/ historical-only official-API pilot exporter; no order engine
+tools/dukascopy-jforex/ historical-only official-API pilot and partitioned exporters; no order engine
 ```
 
 ## Next approved work
@@ -204,10 +206,13 @@ samples rather than research evidence. See the
 [`intake decision`](docs/data-sources/dukascopy-intake-2026-07-18.md) and
 [`official API pilot validation`](docs/data-sources/dukascopy-jforex-pilot-validation-2026-07-22.md).
 
-The historical replay policy and versioned JForex adapter gate now pass under the explicitly
+The historical replay policy and versioned JForex adapter gate pass under the explicitly
 modeled sensitivity policy in
 [`ADR-0007`](docs/adr/0007-modeled-historical-quote-availability.md); the delays are not represented
-as observed live latency. The next approved action is a scalable official-JForex multi-year
-acquisition and partition-validation path. Performance research is still blocked until that history
-is acquired and validated across regimes. Checkpoint 0.5 remains locked; neither synthetic fixtures
-nor this one-week pilot establishes an edge.
+as observed live latency. The scalable official-JForex acquisition path is now implemented under
+[`ADR-0008`](docs/adr/0008-partitioned-jforex-acquisition.md): fixed UTC partitions, immutable gzip
+callbacks, frozen manifests, exact boundary reconciliation, repeated-batch revision comparison, and
+private evidence hashing. No multi-year data have been downloaded. The next action is a reviewed
+date-range, storage, regime-coverage, and sealed-holdout plan followed by a compile-only JForex
+confirmation. Performance research remains blocked. Checkpoint 0.5 remains locked; neither
+synthetic fixtures nor the one-week pilot establishes an edge.
