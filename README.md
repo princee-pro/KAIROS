@@ -215,7 +215,7 @@ callbacks, frozen manifests, exact boundary reconciliation, repeated-batch revis
 private evidence hashing. No multi-year data have been downloaded. The next action is a reviewed
 date-range, storage, regime-coverage, and sealed-holdout plan. The partitioned source has now
 compiled in JForex demo. Two independent one-week runtime batches passed, their compressed
-partitions were byte-identical, and their decompressed bytes matched both earlier pilots. A
-controlled two-partition boundary smoke is required before any large acquisition. Performance
-research remains blocked. Checkpoint 0.5 remains locked; neither synthetic fixtures nor the
-one-week pilot establishes an edge.
+partitions were byte-identical, and their decompressed bytes matched both earlier pilots. The first
+controlled two-partition boundary smoke also passed with one clean adjacent boundary; its repeat is
+required before any large acquisition. Performance research remains blocked. Checkpoint 0.5 remains
+locked; neither synthetic fixtures nor the pilot smoke establishes an edge.

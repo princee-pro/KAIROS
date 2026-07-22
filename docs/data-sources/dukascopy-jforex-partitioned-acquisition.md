@@ -5,8 +5,12 @@
 The acquisition software and validators are implemented and tested. On 2026-07-22, the checked-in
 exporter compiled successfully in JForex demo and its first controlled one-week runtime batch passed
 validation. A second independent one-week batch also passed, and the two compressed partitions were
-byte-identical with zero revised rows. A controlled two-partition boundary smoke is next. No
-multi-year batch has been authorized or downloaded.
+byte-identical with zero revised rows. The first controlled two-partition boundary smoke also
+passed, including one clean adjacent boundary. Its independent repeat is next. No multi-year batch
+has been authorized or downloaded.
+
+The hashes and aggregate boundary evidence are recorded in the
+[two-partition smoke validation](dukascopy-jforex-two-partition-smoke-validation-2026-07-22.md).
 
 Do not select the final multi-year dates until storage sizing, regime coverage, and the sealed
 holdout boundary are recorded. Do not use the website CSV exporter or an unofficial `.bi5`
@@ -70,7 +74,8 @@ the JForex Local Run dialog.
 ## Phase C — acquire twice in JForex
 
 Status: both one-week batches passed independently and their comparison reports `BYTE_IDENTICAL`.
-Do not repeat that plan again or start a multi-year range yet.
+The first two-partition smoke also passed. Repeat only that exact two-partition plan once; do not
+start a multi-year range yet.
 
 For each of two independent runs:
 

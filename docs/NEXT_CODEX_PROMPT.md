@@ -10,13 +10,15 @@ First verify the Dukascopy permission and pilot status recorded in
 `docs/data-sources/dukascopy-intake-2026-07-18.md` and
 `docs/data-sources/dukascopy-jforex-pilot-validation-2026-07-22.md`, plus the partitioned runtime
 record in
-`docs/data-sources/dukascopy-jforex-partitioned-pilot-validation-2026-07-22.md`. Dukascopy
-Support supplied written permission for the private research uses described by the user and
-directed the project to its official JForex Strategy API. Two separately generated one-week
-acquisitions passed the technical contract, and their 485,431-row tick files were byte-identical.
-The acquisition and repeatability gates pass. ADR-0007 and `historical_market_quote.v1` explicitly
-model receipt and processing uncertainty; all four required pilot scenarios replay
-deterministically. This unlocks adapter validation only, not performance research.
+`docs/data-sources/dukascopy-jforex-partitioned-pilot-validation-2026-07-22.md` and the boundary
+record in
+`docs/data-sources/dukascopy-jforex-two-partition-smoke-validation-2026-07-22.md`. Dukascopy Support
+supplied written permission for the private research uses described by the user and directed the
+project to its official JForex Strategy API. Two separately generated one-week acquisitions passed
+the technical contract, and their 485,431-row tick files were byte-identical. The acquisition and
+repeatability gates pass. ADR-0007 and `historical_market_quote.v1` explicitly model receipt and
+processing uncertainty; all four required pilot scenarios replay deterministically. This unlocks
+adapter validation only, not performance research.
 
 Do not use the separate one-hour website BID/ASK CSVs as research evidence and do not run the
 unofficial `.bi5` downloader. They lose sub-second ordering and lack defensible receipt,
@@ -30,14 +32,16 @@ partitioned official-JForex exporter and Python batch/evidence validators are im
 exporter compiled successfully in JForex demo. Two controlled one-week partitioned batches passed
 independently with 485,431 rows each, their partition bytes were identical, and their decompressed
 bytes matched both earlier pilots. The repeat comparison passes with no revised, missing, extra, or
-sequence-mismatched row. Next run one controlled two-partition boundary smoke for
-`[2024-01-08T00:00:00Z, 2024-01-22T00:00:00Z)` with seven-day partitions; validate it before
-authorizing its repeat. No multi-year batch has been acquired. Before a large run, define a
-resource-aware date range, regime-coverage goal, and sealed final-holdout boundary without opening
-that holdout. Keep every raw partition and evidence file private. Do not fit, tune, rank, or promote
-a strategy using the one-week pilot. Only two clean repeated multi-year batches may proceed to
-derived-data design, and every candidate must later survive the full modeled-availability grid plus
-separate adverse execution-cost scenarios.
+sequence-mismatched row. The first controlled two-partition boundary smoke for
+`[2024-01-08T00:00:00Z, 2024-01-22T00:00:00Z)` also passed: both partitions validate, one adjacent
+boundary is strictly increasing, and partition 0 remains byte-identical to the earlier one-week
+pulls. Obtain one independent repeat of that exact two-partition plan, validate it, and compare both
+partitions. No multi-year batch has been acquired. Before a large run, define a resource-aware date
+range, regime-coverage goal, and sealed final-holdout boundary without opening that holdout. Keep
+every raw partition and evidence file private. Do not fit, tune, rank, or promote a strategy using
+the one-week pilot. Only two clean repeated multi-year batches may proceed to derived-data design,
+and every candidate must later survive the full modeled-availability grid plus separate adverse
+execution-cost scenarios.
 
 Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
 credentials, executable orders, live data, paper-production services, or profitability claims.

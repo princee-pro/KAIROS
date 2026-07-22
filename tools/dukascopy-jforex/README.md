@@ -68,5 +68,6 @@ complete compile, acquisition, validation, comparison, and private-evidence inst
 The partitioned source passed compilation and two controlled one-week runtime acquisitions in the
 user's JForex demo environment on 2026-07-22. Both batches passed independently, their compressed
 partitions were byte-identical, and their decompressed tick bytes were identical to both earlier
-official-JForex pilots. A controlled two-partition boundary smoke is the next external gate; no
-large download or performance research is authorized.
+official-JForex pilots. The first controlled two-partition boundary smoke subsequently passed with
+two complete partitions and one clean adjacent boundary. Its independent repeat is the next gate;
+no large download or performance research is authorized.

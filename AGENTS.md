@@ -20,9 +20,10 @@ without valid out-of-sample evidence.
   pilot acquisitions passed technical validation and were byte-identical on 2026-07-22. The
   offline modeled-availability adapter passes all required pilot scenarios. The partitioned batch
   exporter compiled in JForex demo, and two controlled one-week runtime batches passed with
-  byte-identical partitions and payload bytes identical to both earlier pilots. A multi-partition
-  boundary smoke remains required; no multi-year batch has been acquired. Performance research
-  remains blocked until multi-year history is acquired and validated.
+  byte-identical partitions and payload bytes identical to both earlier pilots. The first
+  two-partition boundary smoke passed with one clean adjacent boundary; its repeat remains required.
+  No multi-year batch has been acquired. Performance research remains blocked until multi-year
+  history is acquired and validated.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -60,8 +61,8 @@ Preserve the validated pilot and the partitioned official-JForex design in ADR-0
 large acquisition, define and review the exact date range, storage budget, regime-coverage target,
 and sealed final-holdout boundary. Preserve the passed compile and two byte-identical one-week
 runtime batches for `KairosPartitionedTickExporter`. Complete a separate two-partition boundary
-smoke before any large run. Validate every partition and boundary, verify private source evidence,
-and compare every partition before derived records are permitted under ADR-0007. Do not fit or tune
-a strategy on the pilot, use the website CSV sample, access unofficial `.bi5` files, implement
-Checkpoint 0.5 services, open the final holdout, or promote a model without a separate reviewed
-decision.
+smoke repeat before any large run. Validate every partition and boundary, verify private source
+evidence, and compare every partition before derived records are permitted under ADR-0007. Do not
+fit or tune a strategy on the pilot, use the website CSV sample, access unofficial `.bi5` files,
+implement Checkpoint 0.5 services, open the final holdout, or promote a model without a separate
+reviewed decision.
