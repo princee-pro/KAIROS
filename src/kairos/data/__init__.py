@@ -8,6 +8,15 @@ from kairos.data.codec import (
     parse_event,
     parse_event_json,
 )
+from kairos.data.dukascopy_jforex import (
+    DukascopyPilotFindingCode,
+    DukascopyPilotFindingSeverity,
+    DukascopyPilotFindingV1,
+    DukascopyPilotInputError,
+    DukascopyPilotManifestV1,
+    DukascopyPilotReportV1,
+    validate_dukascopy_pilot,
+)
 from kairos.data.jsonl import JsonlReadError, iter_jsonl, write_jsonl
 from kairos.data.manifest import (
     DatasetFileV1,
@@ -38,6 +47,12 @@ __all__ = [
     "DataQualityGate",
     "DatasetFileV1",
     "DatasetManifestV1",
+    "DukascopyPilotFindingCode",
+    "DukascopyPilotFindingSeverity",
+    "DukascopyPilotFindingV1",
+    "DukascopyPilotInputError",
+    "DukascopyPilotManifestV1",
+    "DukascopyPilotReportV1",
     "DuplicateStoredEventError",
     "EventDecodeError",
     "JsonlReadError",
@@ -60,6 +75,7 @@ __all__ = [
     "parse_event",
     "parse_event_json",
     "sha256_file",
+    "validate_dukascopy_pilot",
     "write_jsonl",
     "write_parquet",
 ]

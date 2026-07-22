@@ -1,21 +1,37 @@
-# Dukascopy intake review - 2026-07-18
+# Dukascopy intake review - opened 2026-07-18, revised 2026-07-22
 
 ## Decision
 
-**Rejected pending explicit written permission.** Do not automate further downloads, ingest these
-files into a KAIROS research database, commit the raw files or captured terms to GitHub, or use this
-source for model evidence.
+**Permission gate passed for the private research uses described in the user's request. Technical
+evidence gate remains blocked.** An official JForex API pilot may now be acquired and evaluated, but
+the supplied one-hour website CSVs must not be promoted into a KAIROS research dataset.
 
-This is a conservative project decision, not legal advice. The Terms of Use captured by the user on
-2026-07-18 permit downloaded material only for the user's personal, non-commercial use. The same
-terms state that website information may not be used to construct a database and prohibit automated
-tools from accessing or acquiring website data without Dukascopy's prior express written consent.
-Those restrictions conflict with the proposed automated downloader and KAIROS's append-only research
-store.
+This is a conservative project decision, not legal advice. Dukascopy Support replied from
+`support@dukascopy.com` on 2026-07-21 at 10:27:43 UTC to the user's detailed permission request. The
+request expressly covered automated EUR/USD BID/ASK acquisition, retaining immutable originals,
+building a private local database, creating derived research artifacts, keeping private hashes and
+metadata in GitHub, and retaining data for reproducibility. The reply stated:
 
-## Supplied evidence
+> At the moment, publicly available data has no limitations regarding usage.
 
-The user supplied the following files. They are retained outside Git and identified here by SHA-256:
+Support also directed the user to Dukascopy's official Strategy API documentation. KAIROS treats
+that direct reply to the enumerated request as the written permission previously required for this
+private project. The message remains privately preserved in the user's Gmail account; it and the
+raw provider material are not committed to GitHub.
+
+This acceptance is deliberately narrower than the reply:
+
+- acquire data only through the official JForex Strategy API path supplied by Support;
+- keep source data, credentials, account identifiers, terms captures, and correspondence private;
+- commit only code, aggregate validation results, manifests, and cryptographic hashes;
+- do not redistribute raw or reconstructed Dukascopy data;
+- identify Dukascopy as the source in private manifests and research records; and
+- re-review permission if Dukascopy's terms, API, or Support guidance changes.
+
+## Evidence supplied and verified
+
+The user supplied the following non-email files. They are retained outside Git and identified here
+by SHA-256:
 
 | Evidence | SHA-256 |
 | --- | --- |
@@ -28,9 +44,15 @@ The user supplied the following files. They are retained outside Git and identif
 
 The screenshots show EUR/USD, period `1 Tick`, 2024-01-08 at 00:00, timezone UTC, and separate BID
 and ASK downloads. The captured Historical Data Export page describes free CSV exports for analysis
-and backtesting. The captured Terms of Use remain controlling for this intake decision.
+and backtesting. The captured Terms of Use motivated the original hold; the later direct Support
+reply resolves that permission hold for the specifically described private project.
 
-## Format-only findings
+The newly uploaded PDF copy of the Support email arrived as an empty file in this workspace, so it
+cannot serve as a byte-for-byte evidence artifact. The underlying official thread was independently
+verified read-only in the user's connected Gmail account. The user should retain the original email
+and local PDF privately.
+
+## Format-only findings for the website CSV sample
 
 No KAIROS dataset was created. A read-only inspection of the two CSV files found:
 
@@ -47,31 +69,46 @@ No KAIROS dataset was created. A read-only inspection of the two CSV files found
 - no provider schema, sequence identifier, original receipt timestamp, revision policy, or
   point-in-time availability semantics supplied with the export.
 
-Identical timestamp sequences make row-order pairing plausible, but not yet source-documented. The
-one-second timestamp precision and missing sequence identifier require an explicit deterministic
-tie-break and a documented proof that file order is source order. Missing receipt/availability and
-revision semantics independently block KAIROS's point-in-time gate.
+Identical timestamp sequences make row-order pairing plausible, but not source-documented. The
+one-second timestamp precision and missing sequence identifier prevent a defensible deterministic
+tie-break. Missing receipt/availability and revision semantics independently block KAIROS's
+point-in-time gate. The two files also cover only one hour, not the requested one-week pilot.
 
-## Permission required to reconsider Dukascopy
+## Why the official API is the approved acquisition path
 
-Obtain written confirmation from Dukascopy that the user may, for a private non-commercial research
-project:
+Dukascopy's official JForex documentation provides a single tick callback containing time, best
+ask, best bid, ask volume, and bid volume. This removes the unsafe row-pairing assumption created by
+separate website CSVs. Its asynchronous `IHistory.readTicks` API streams large intervals without
+keeping every tick in memory, and its interval endpoint includes a tick exactly at the requested end
+time. Official examples format tick times with milliseconds.
 
-1. download the specified historical EUR/USD BID/ASK data, including by an automated client;
-2. retain the original files and construct a local research database;
-3. transform the data into derived features, labels, simulations, and aggregate reports;
-4. store private integrity hashes and source metadata in GitHub while keeping raw data private;
-5. retain the data for reproducibility; and
-6. use file order as quote sequence when multiple rows share a timestamp, or receive documentation
-   of the correct sequence semantics.
+References:
 
-The confirmation must also identify the applicable license, permitted retention period, attribution
-requirements, redistribution restrictions, timestamp definition, timezone, correction/revision
-policy, and whether historical files can change after first publication.
+- [Strategy API documentation](https://www.dukascopy.com/wiki/en/development/strategy-api/)
+- [Historical tick guide](https://www.dukascopy.com/wiki/en/development/strategy-api/historical-data/history-ticks/)
+- [`IHistory.readTicks` API](https://www.dukascopy.com/client/javadoc3/com/dukascopy/api/IHistory.html#readTicks-com.dukascopy.api.Instrument-long-long-com.dukascopy.api.LoadingDataListener-com.dukascopy.api.LoadingProgressListener-)
+- [`LoadingDataListener.newTick` fields](https://www.dukascopy.com/client/javadoc/com/dukascopy/api/LoadingDataListener.html#newTick-com.dukascopy.api.Instrument-long-double-double-double-double-)
 
-## Safe next step
+The API documentation does **not** establish original publication/receipt time, correction history,
+or immutability of old ticks. KAIROS must therefore record acquisition time, API/JForex version,
+requested interval, callback order, source hash, and any re-download comparison. A historical event
+cannot be assigned a fabricated original receipt time.
 
-Do not run the proposed `.bi5` downloader. Either obtain the written permission above or supply a
-different provider agreement that expressly permits automated acquisition, local database storage,
-private research transformations, and reproducible retention. The sealed holdout remains unopened
-and Checkpoint 0.5 remains locked.
+## Approved next step
+
+Acquire exactly one official API pilot for EUR/USD from `2024-01-08T00:00:00Z` through
+`2024-01-15T00:00:00Z`, using half-open KAIROS bounds by requesting an inclusive API end of
+`2024-01-14T23:59:59.999Z`. Export each callback as one paired record containing:
+
+1. callback sequence number in the order delivered;
+2. event time as the original API `long` plus an ISO-8601 UTC rendering;
+3. best bid and ask;
+4. bid and ask volume;
+5. instrument and source identity; and
+6. acquisition run identifier and acquisition timestamp in a separate manifest.
+
+Do not use the unofficial `.bi5` script, do not use the one-hour website CSVs as research evidence,
+do not share credentials, and do not commit raw ticks. After the official API pilot is supplied,
+KAIROS must hash the immutable files, validate callback ordering, timestamps, duplicates, gaps,
+crossed quotes, spread distribution, completeness, rerun stability, and availability policy. Only a
+passed report may unlock real-market candidate research; it cannot by itself unlock Checkpoint 0.5.

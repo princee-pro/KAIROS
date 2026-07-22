@@ -6,20 +6,27 @@ accepted ADRs first. Preserve the completed Foundation 0.4 data, simulator, rese
 tests, and frontend.
 
 The next approved work is licensed-data onboarding for Foundation 0.4 evidence, not Checkpoint 0.5.
-First verify that the user has a lawful, licensed, point-in-time EUR/USD historical dataset and its
-documentation. If it is absent, stop and provide the exact acquisition and file-placement checklist;
-do not download questionable data or fabricate results.
+First verify the Dukascopy permission and pilot status recorded in
+`docs/data-sources/dukascopy-intake-2026-07-18.md` and
+`docs/data-sources/dukascopy-jforex-pilot.md`. Dukascopy Support supplied written permission for the
+private research uses described by the user and directed the project to its official JForex Strategy
+API. The permission gate is passed for that narrow use; the technical evidence gate remains blocked
+until the official API pilot is acquired and validated.
 
-The Dukascopy sample reviewed on 2026-07-18 did not pass the license or point-in-time gates. Read
-`docs/data-sources/dukascopy-intake-2026-07-18.md`. Do not automate more Dukascopy downloads or ingest
-that source unless explicit written permission resolves every listed restriction and sequencing,
-availability, and revision semantics are documented.
+Do not use the separate one-hour website BID/ASK CSVs as research evidence and do not run the
+unofficial `.bi5` downloader. They lose sub-second ordering and lack defensible receipt,
+availability, and revision semantics. Acquire only the official JForex `IHistory.readTicks` pilot
+defined by the acquisition contract. Keep raw ticks, permission evidence, terms, credentials, and
+account information outside Git. Never request or store user credentials.
 
-When licensed data are supplied, ingest them through the existing append-only store and strict
-interchange adapters. Document source, license, timezone, event time, receipt/publication time,
-availability time, revisions, spread representation, gaps, and trading-session rules. Build a
-manifest, run the full quality gate, and stop on any future timestamp, stale or unhealthy record,
-source-order failure, unexplained gap, duplicate, or missing availability semantics.
+When the official pilot is supplied, first preserve and hash it without transformation. Validate
+its acquisition manifest, callback count/order, paired BID/ASK fields, timestamp equivalence and
+monotonicity, interval bounds, prices, volumes, crossed markets, duplicates, gaps, spread
+distribution, and `allDataLoaded` result. Compare a second acquisition to detect revisions. Do not
+fabricate a historical receipt time: document the exact acquisition time and keep the data blocked
+from features, labels, simulation, and model selection until an explicit point-in-time availability
+policy is reviewed. Only then ingest approved records through the append-only store and strict
+interchange adapters.
 
 Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
 credentials, executable orders, live data, paper-production services, or profitability claims.

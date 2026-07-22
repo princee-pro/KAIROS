@@ -189,14 +189,21 @@ tests/                 invariant, ordering, hashing, and safety tests
 scripts/               money-free local demonstrations
 docs/adr/              architecture decisions and non-negotiable boundaries
 frontend/              local research console using synthetic UI data
+tools/dukascopy-jforex/ historical-only official-API pilot exporter; no order engine
 ```
 
 ## Next approved work
 
-Foundation 0.4 mechanics are complete, but real performance research is blocked on a lawful,
-licensed, point-in-time EUR/USD historical dataset with defensible availability timestamps and
-spread data. That dataset must pass provenance, licensing, quality, and leakage review before any
-candidate experiment. Checkpoint 0.5 remains locked; the current synthetic fixtures cannot establish
-an edge. The 2026-07-18 Dukascopy sample was rejected pending written permission because the captured
-terms conflict with automated acquisition and construction of the required research database; see
-[`docs/data-sources/dukascopy-intake-2026-07-18.md`](docs/data-sources/dukascopy-intake-2026-07-18.md).
+Foundation 0.4 mechanics are complete, but real performance research still requires a licensed,
+point-in-time EUR/USD historical dataset with defensible availability timestamps and spread data.
+Dukascopy Support supplied written permission on 2026-07-21 for the private research uses described
+by the user and directed the project to its official JForex Strategy API. The permission gate is now
+passed for that narrow use; the technical evidence gate is not. The supplied website CSVs cover only
+one hour, lose sub-second ordering, and lack receipt, revision, and availability semantics, so they
+remain format samples rather than research evidence. See the
+[`intake decision`](docs/data-sources/dukascopy-intake-2026-07-18.md) and
+[`official API pilot contract`](docs/data-sources/dukascopy-jforex-pilot.md).
+
+The next approved action is a private one-week JForex API pilot followed by immutable hashing,
+rerun-difference analysis, quality checks, and a point-in-time review. Checkpoint 0.5 remains locked;
+the current synthetic fixtures and any unvalidated pilot cannot establish an edge.

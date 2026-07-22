@@ -16,6 +16,8 @@ without valid out-of-sample evidence.
 - Do not connect an LLM or predictive model to execution.
 - Do not implement martingale, grid recovery, averaging down, or leverage escalation.
 - Only synthetic data are checked in. They may verify mechanics but can never promote a model.
+- Dukascopy permission is recorded for the user's private research use, but only an official JForex
+  API pilot is approved for evaluation. Its technical and point-in-time gates remain blocked.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -49,7 +51,10 @@ npm run build
 
 ## Next approved work package
 
-Onboard a licensed, point-in-time EUR/USD research dataset without weakening the completed
-Foundation 0.4 controls. Record its license, provenance, availability semantics, and manifest; run
-quality and leakage gates before any candidate research. Do not implement Checkpoint 0.5 services,
-open the final holdout, or promote a model without a separate reviewed decision.
+Acquire and validate the private one-week Dukascopy JForex pilot defined in
+`docs/data-sources/dukascopy-jforex-pilot.md` without weakening the completed Foundation 0.4
+controls. Record provenance, acquisition and event timestamps, API versions, callback order,
+revision comparison, availability semantics, and the manifest; run quality and leakage gates before
+any candidate research. Do not use the website CSV sample or unofficial `.bi5` access. Do not
+implement Checkpoint 0.5 services, open the final holdout, or promote a model without a separate
+reviewed decision.
