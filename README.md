@@ -213,6 +213,9 @@ as observed live latency. The scalable official-JForex acquisition path is now i
 [`ADR-0008`](docs/adr/0008-partitioned-jforex-acquisition.md): fixed UTC partitions, immutable gzip
 callbacks, frozen manifests, exact boundary reconciliation, repeated-batch revision comparison, and
 private evidence hashing. No multi-year data have been downloaded. The next action is a reviewed
-date-range, storage, regime-coverage, and sealed-holdout plan followed by a compile-only JForex
-confirmation. Performance research remains blocked. Checkpoint 0.5 remains locked; neither
-synthetic fixtures nor the one-week pilot establishes an edge.
+date-range, storage, regime-coverage, and sealed-holdout plan. The partitioned source has now
+compiled in JForex demo, and its first one-week runtime batch passed with decompressed bytes
+identical to both earlier pilots. One second independent partitioned run and a two-partition
+boundary smoke are required before any large acquisition. Performance research remains blocked.
+Checkpoint 0.5 remains locked; neither synthetic fixtures nor the one-week pilot establishes an
+edge.

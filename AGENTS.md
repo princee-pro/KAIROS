@@ -19,8 +19,10 @@ without valid out-of-sample evidence.
 - Dukascopy permission is recorded for the user's private research use. Two official JForex API
   pilot acquisitions passed technical validation and were byte-identical on 2026-07-22. The
   offline modeled-availability adapter passes all required pilot scenarios. The partitioned batch
-  exporter and validators are implemented, but no multi-year batch has been acquired. Performance
-  research remains blocked until multi-year history is acquired and validated.
+  exporter compiled in JForex demo, and its first controlled runtime batch passed with payload
+  bytes identical to both earlier pilots. A second partitioned run and a multi-partition boundary
+  smoke remain required; no multi-year batch has been acquired. Performance research remains
+  blocked until multi-year history is acquired and validated.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -56,9 +58,10 @@ npm run build
 
 Preserve the validated pilot and the partitioned official-JForex design in ADR-0008. Before any
 large acquisition, define and review the exact date range, storage budget, regime-coverage target,
-and sealed final-holdout boundary. Confirm `KairosPartitionedTickExporter` compiles in the user's
-JForex demo environment without changing its safety boundary. Then acquire two separate complete
-batches, validate every partition and boundary, verify private source evidence, and compare every
-partition before derived records are permitted under ADR-0007. Do not fit or tune a strategy on the
-pilot, use the website CSV sample, access unofficial `.bi5` files, implement Checkpoint 0.5 services,
-open the final holdout, or promote a model without a separate reviewed decision.
+and sealed final-holdout boundary. Preserve the passed compile and first one-week runtime evidence
+for `KairosPartitionedTickExporter`. Acquire one second batch for that exact pilot, validate and
+compare it, then complete a separate two-partition boundary smoke before any large run. Validate
+every partition and boundary, verify private source evidence, and compare every partition before
+derived records are permitted under ADR-0007. Do not fit or tune a strategy on the pilot, use the
+website CSV sample, access unofficial `.bi5` files, implement Checkpoint 0.5 services, open the final
+holdout, or promote a model without a separate reviewed decision.

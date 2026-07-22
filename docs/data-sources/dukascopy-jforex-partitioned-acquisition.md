@@ -2,9 +2,11 @@
 
 ## Current status
 
-The acquisition software and validators are implemented and tested. No multi-year batch has been
-authorized or downloaded yet. The checked-in exporter defaults to the validated one-week pilot so
-compilation can be confirmed without silently starting a large request.
+The acquisition software and validators are implemented and tested. On 2026-07-22, the checked-in
+exporter compiled successfully in JForex demo and its first controlled one-week runtime batch passed
+validation. Its decompressed payload was byte-identical to both earlier official-JForex pilots. A
+second independent partitioned batch is still required. No multi-year batch has been authorized or
+downloaded.
 
 Do not select the final multi-year dates until storage sizing, regime coverage, and the sealed
 holdout boundary are recorded. Do not use the website CSV exporter or an unofficial `.bi5`
@@ -30,6 +32,9 @@ causes the three public parameters to appear before strategy start. The official
 documents asynchronous streaming and the completion callback used by the exporter.
 
 ## Phase A — compile-only confirmation
+
+Status: passed in the user's JForex demo environment on 2026-07-22. The compile evidence is hashed
+in the [partitioned pilot validation](dukascopy-jforex-partitioned-pilot-validation-2026-07-22.md).
 
 1. Open JForex Desktop and use the **demo** environment.
 2. Create a strategy named `KairosPartitionedTickExporter`.
@@ -63,6 +68,9 @@ The overall duration must divide exactly into seven-day partitions. Use the exac
 the JForex Local Run dialog.
 
 ## Phase C — acquire twice in JForex
+
+Status: the first one-week batch passed. Repeat the exact plan once into a distinct UUID directory;
+do not change the dates or start a multi-year range yet.
 
 For each of two independent runs:
 

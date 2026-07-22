@@ -8,13 +8,15 @@ tests, and frontend.
 The next approved work is licensed-data onboarding for Foundation 0.4 evidence, not Checkpoint 0.5.
 First verify the Dukascopy permission and pilot status recorded in
 `docs/data-sources/dukascopy-intake-2026-07-18.md` and
-`docs/data-sources/dukascopy-jforex-pilot-validation-2026-07-22.md`. Dukascopy Support supplied
-written permission for the private research uses described by the user and directed the project to
-its official JForex Strategy API. Two separately generated one-week acquisitions passed the
-technical contract, and their 485,431-row tick files were byte-identical. The acquisition and
-repeatability gates pass. ADR-0007 and `historical_market_quote.v1` explicitly model receipt and
-processing uncertainty; all four required pilot scenarios replay deterministically. This unlocks
-adapter validation only, not performance research.
+`docs/data-sources/dukascopy-jforex-pilot-validation-2026-07-22.md`, plus the partitioned runtime
+record in
+`docs/data-sources/dukascopy-jforex-partitioned-pilot-validation-2026-07-22.md`. Dukascopy
+Support supplied written permission for the private research uses described by the user and
+directed the project to its official JForex Strategy API. Two separately generated one-week
+acquisitions passed the technical contract, and their 485,431-row tick files were byte-identical.
+The acquisition and repeatability gates pass. ADR-0007 and `historical_market_quote.v1` explicitly
+model receipt and processing uncertainty; all four required pilot scenarios replay
+deterministically. This unlocks adapter validation only, not performance research.
 
 Do not use the separate one-hour website BID/ASK CSVs as research evidence and do not run the
 unofficial `.bi5` downloader. They lose sub-second ordering and lack defensible receipt,
@@ -24,12 +26,14 @@ account information outside Git. Never request or store user credentials.
 
 Preserve the two private acquisitions and their hashes without transformation; never commit them.
 Use the checked-in validators, replay gate, ADR-0007, and ADR-0008 when rechecking evidence. The
-partitioned official-JForex exporter and Python batch/evidence validators are implemented, but no
-multi-year batch has been acquired. First define a resource-aware date range, regime-coverage goal,
-and sealed final-holdout boundary without opening that holdout. Then obtain a compile-only result for
-`KairosPartitionedTickExporter` from the user's JForex demo environment. Do not start a large export
-until those decisions pass review. Keep every raw partition and evidence file private. Do not fit,
-tune, rank, or promote a strategy using the one-week pilot. Only two clean repeated multi-year
+partitioned official-JForex exporter and Python batch/evidence validators are implemented. The
+exporter compiled successfully in JForex demo, and its first controlled one-week partitioned batch
+passed with 485,431 rows that were byte-identical after decompression to both earlier pilots. Obtain
+one second independent partitioned run for that exact week, validate it, and compare the two batches
+before authorizing a two-partition boundary smoke. No multi-year batch has been acquired. Before a
+large run, define a resource-aware date range, regime-coverage goal, and sealed final-holdout
+boundary without opening that holdout. Keep every raw partition and evidence file private. Do not
+fit, tune, rank, or promote a strategy using the one-week pilot. Only two clean repeated multi-year
 batches may proceed to derived-data design, and every candidate must later survive the full
 modeled-availability grid plus separate adverse execution-cost scenarios.
 

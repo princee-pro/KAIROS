@@ -65,6 +65,7 @@ reviewed the date range, storage budget, regime coverage, and sealed final-holdo
 complete compile, acquisition, validation, comparison, and private-evidence instructions are in the
 [partitioned acquisition runbook](../../docs/data-sources/dukascopy-jforex-partitioned-acquisition.md).
 
-The partitioned source has repository-level static safety tests but has not yet been compiled inside
-the user's JForex installation. Compilation in JForex is the next external compatibility gate; it
-does not authorize a large download or make any dataset research-ready.
+The partitioned source passed compilation and one controlled one-week runtime acquisition in the
+user's JForex demo environment on 2026-07-22. The batch passed validation, and its decompressed tick
+bytes were identical to both earlier official-JForex pilots. A second independent partitioned run
+is the next external gate; no large download or performance research is authorized.
