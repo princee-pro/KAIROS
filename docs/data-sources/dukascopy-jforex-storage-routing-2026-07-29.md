@@ -2,7 +2,8 @@
 
 ## Decision state
 
-**Capacity passes; filesystem suitability fails; no filesystem write or JForex run is authorized.**
+**Capacity and physical-disk safety pass; filesystem and emptiness suitability fail; no filesystem
+write or JForex run is authorized.**
 
 The user confirmed on 2026-07-29 that `C:` has only 11.70 GB free and that the dedicated external
 `E:` drive has 931.47 GB free. `C:` is prohibited as the target for either multi-year acquisition.
@@ -14,8 +15,10 @@ E:\KAIROS_PRIVATE\raw\eur_usd\dukascopy\jforex-partitioned
 
 The completed read-only routing preflight subsequently established that `E:` is healthy and
 operational but formatted as exFAT. The existing JForex-facing source is a normal directory, not a
-link, and the intended target does not yet exist. KAIROS therefore rejected route installation
-before any write occurred.
+link, and the intended target does not yet exist. The physical-disk follow-up resolved the intended
+healthy, online, writable, non-boot, non-system USB HDD, but found exactly two unidentified
+non-system top-level items. KAIROS therefore rejected route installation and formatting before any
+write occurred.
 
 The checked-in Java exporter remains byte-for-byte unchanged. It resolves its output under:
 
@@ -133,9 +136,9 @@ Only aggregate findings are recorded in Git:
 - `E:` is healthy and operational with 931.47 GB free; and
 - `E:` is exFAT, so the NTFS gate fails.
 
-### Stage 0B - read-only physical-disk and emptiness preflight
+### Stage 0B - read-only physical-disk and emptiness preflight (complete, emptiness fails)
 
-This is the only currently authorized Windows action. Keep JForex closed and run:
+The user ran this block with JForex closed and made no filesystem changes:
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -179,23 +182,219 @@ $NonSystemTopLevelItems = @(
 } | Format-List
 ```
 
-Return the complete output. This block only reads metadata and counts non-system top-level entries;
-it does not expose their names. Do not format, convert, partition, shrink, initialize, label, or
-write to `E:`. Do not create the target directory, rename the source, create a junction, or start
-JForex.
+The result is frozen privately by screenshot SHA-256
+`a7f38e4b1483f9063d7d80cc276f33e6480c81a3c62ca8c3ae11342ee651ffd2`.
+Only aggregate findings are recorded in Git:
 
-Stage 0B passes only if the resolved object is the intended external disk, is not boot/system,
-is online and writable, remains healthy, still has the expected approximate size and private volume
-identity, and has zero non-system top-level items. A pass still does not authorize formatting. The
-user must separately confirm that every existing byte on `E:` may be erased.
+- the resolved device is the intended external USB HDD with approximately 931.48 GB capacity;
+- the volume and disk are healthy, online, and writable;
+- neither the disk nor partition is a boot or system device;
+- the volume remains exFAT; and
+- exactly two non-system top-level items exist.
+
+The physical identity and safety sub-gates pass. The emptiness sub-gate fails, so formatting remains
+blocked. A nearly empty byte count, a familiar filename, or a valid digital signature is not enough
+to establish that a file is disposable.
+
+### Stage 0B.1 - bounded read-only item inventory
+
+This is the only currently authorized Windows action. Keep JForex closed. Do not open or execute
+either item. Run the following block in the same Windows PowerShell console:
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$DriveLetter = 'E'
+$Root = "$($DriveLetter):\"
+$IgnoredTopLevelNames = @('$RECYCLE.BIN', 'System Volume Information')
+$AuthenticodeExtensions = @(
+    '.cat', '.dll', '.exe', '.msi', '.ps1', '.psd1', '.psm1', '.sys'
+)
+
+$Volume = Get-Volume -DriveLetter $DriveLetter
+$Partition = Get-Partition -DriveLetter $DriveLetter
+$Disk = $Partition | Get-Disk
+
+if ($Volume.FileSystem -ne 'exFAT') {
+    throw "STOP: E: is no longer the expected exFAT volume."
+}
+if ($Disk.FriendlyName -ne 'Seagate Expansion HDD' -or [string]$Disk.BusType -ne 'USB') {
+    throw "STOP: E: no longer resolves to the expected external USB HDD."
+}
+if (
+    $Disk.IsBoot -or
+    $Disk.IsSystem -or
+    $Disk.IsOffline -or
+    $Disk.IsReadOnly -or
+    $Partition.IsBoot -or
+    $Partition.IsSystem
+) {
+    throw "STOP: disk or partition safety properties changed."
+}
+if (
+    [string]$Volume.HealthStatus -ne 'Healthy' -or
+    @($Volume.OperationalStatus) -notcontains 'OK' -or
+    [string]$Disk.HealthStatus -ne 'Healthy' -or
+    @($Disk.OperationalStatus) -notcontains 'Online'
+) {
+    throw "STOP: disk or volume health changed."
+}
+
+$VolumeSizeGB = [math]::Round($Volume.Size / 1GB, 2)
+if ($VolumeSizeGB -lt 930 -or $VolumeSizeGB -gt 933) {
+    throw "STOP: E: has an unexpected capacity."
+}
+
+$TopLevelItems = @(
+    Get-ChildItem -LiteralPath $Root -Force |
+        Where-Object { $IgnoredTopLevelNames -notcontains $_.Name }
+)
+if ($TopLevelItems.Count -ne 2) {
+    throw "STOP: expected exactly two non-system top-level items."
+}
+
+$AllFiles = @()
+$AllDirectories = @()
+$TopLevelSummary = @()
+foreach ($TopLevelItem in $TopLevelItems) {
+    if (
+        ($TopLevelItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+    ) {
+        throw "STOP: a top-level reparse point requires separate review."
+    }
+
+    $Descendants = if ($TopLevelItem.PSIsContainer) {
+        @(Get-ChildItem -LiteralPath $TopLevelItem.FullName -Force -Recurse)
+    } else {
+        @()
+    }
+    $ReparsePoints = @(
+        $Descendants |
+            Where-Object {
+                ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0
+            }
+    )
+    if ($ReparsePoints.Count -ne 0) {
+        throw "STOP: a descendant reparse point requires separate review."
+    }
+
+    $Files = if ($TopLevelItem.PSIsContainer) {
+        @($Descendants | Where-Object { -not $_.PSIsContainer })
+    } else {
+        @($TopLevelItem)
+    }
+    $Directories = @($Descendants | Where-Object { $_.PSIsContainer })
+    $TotalBytes = ($Files | Measure-Object -Property Length -Sum).Sum
+    if ($null -eq $TotalBytes) {
+        $TotalBytes = 0
+    }
+
+    $AllFiles += $Files
+    $AllDirectories += $Directories
+    $TopLevelSummary += [pscustomobject]@{
+        TopLevelName         = $TopLevelItem.Name
+        ItemType             = if ($TopLevelItem.PSIsContainer) { 'Directory' } else { 'File' }
+        Attributes           = [string]$TopLevelItem.Attributes
+        LastWriteTimeUtc     = $TopLevelItem.LastWriteTimeUtc.ToString('o')
+        FileCount            = $Files.Count
+        NestedDirectoryCount = $Directories.Count
+        TotalBytes           = [int64]$TotalBytes
+    }
+}
+
+$GrandTotalBytes = ($AllFiles | Measure-Object -Property Length -Sum).Sum
+if ($null -eq $GrandTotalBytes) {
+    $GrandTotalBytes = 0
+}
+if (
+    ($AllFiles.Count + $AllDirectories.Count) -gt 1000 -or
+    $GrandTotalBytes -gt 1GB
+) {
+    throw "STOP: inventory exceeds the approved 1000-item or 1-GB bound."
+}
+
+$DirectoryInventory = foreach (
+    $Directory in ($AllDirectories | Sort-Object -Property FullName)
+) {
+    [pscustomobject]@{
+        ItemType           = 'Directory'
+        RelativePath       = $Directory.FullName.Substring($Root.Length)
+        LengthBytes        = $null
+        Attributes         = [string]$Directory.Attributes
+        LastWriteTimeUtc   = $Directory.LastWriteTimeUtc.ToString('o')
+        SHA256             = $null
+        AuthenticodeStatus = 'NotApplicable'
+        SignerSubject      = $null
+        CompanyName        = $null
+        ProductName        = $null
+    }
+}
+
+$FileInventory = foreach ($File in ($AllFiles | Sort-Object -Property FullName)) {
+    $Hash = Get-FileHash -LiteralPath $File.FullName -Algorithm SHA256
+    $Extension = $File.Extension.ToLowerInvariant()
+    $Signature = if ($AuthenticodeExtensions -contains $Extension) {
+        Get-AuthenticodeSignature -LiteralPath $File.FullName
+    } else {
+        $null
+    }
+    $VersionInfo = if ($Extension -in @('.dll', '.exe')) {
+        $File.VersionInfo
+    } else {
+        $null
+    }
+
+    [pscustomobject]@{
+        ItemType           = 'File'
+        RelativePath       = $File.FullName.Substring($Root.Length)
+        LengthBytes        = [int64]$File.Length
+        Attributes         = [string]$File.Attributes
+        LastWriteTimeUtc   = $File.LastWriteTimeUtc.ToString('o')
+        SHA256             = $Hash.Hash
+        AuthenticodeStatus = if ($Signature) { [string]$Signature.Status } else { 'NotChecked' }
+        SignerSubject      = if ($Signature -and $Signature.SignerCertificate) {
+            $Signature.SignerCertificate.Subject
+        } else {
+            $null
+        }
+        CompanyName        = if ($VersionInfo) { $VersionInfo.CompanyName } else { $null }
+        ProductName        = if ($VersionInfo) { $VersionInfo.ProductName } else { $null }
+    }
+}
+
+'KAIROS STAGE 0B.1 TOP-LEVEL SUMMARY'
+$TopLevelSummary | Format-List
+'KAIROS STAGE 0B.1 CONTENT INVENTORY'
+$ContentInventory = @($DirectoryInventory) + @($FileInventory)
+$ContentInventory |
+    Sort-Object -Property RelativePath |
+    Format-List
+```
+
+This block uses Microsoft-documented read operations:
+[`Get-ChildItem`](https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-childitem),
+[`Get-FileHash`](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/get-filehash),
+and
+[`Get-AuthenticodeSignature`](https://learn.microsoft.com/powershell/module/microsoft.powershell.security/get-authenticodesignature).
+It prints names, types, sizes, timestamps, SHA-256 values, version metadata, and applicable
+signature status to the console. It creates no file and contains no copy, move, rename, remove,
+format, partition, label, initialization, or junction operation.
+
+Return the complete two titled output sections. If the output is long, send consecutive screenshots
+with every row visible. Do not include the earlier private disk identifiers again.
+
+KAIROS may classify the entries as safe-discard candidates only after the inventory is complete,
+the metadata is consistent with unneeded manufacturer-supplied starter material, and the user
+confirms that neither entry is needed. Unknown, personal, work, backup, encrypted, unexpectedly
+large, unsigned-but-purporting-to-be-vendor, or incomplete inventory blocks formatting. A
+safe-discard classification still does not authorize erasure.
 
 ### Stage 0C - NTFS volume preparation
 
-Blocked. After Stage 0B and explicit destructive-action approval, KAIROS will issue a guarded
-PowerShell block that re-resolves and rechecks the exact disk and partition before formatting only
-that partition as NTFS. It will not use `Clear-Disk`, delete partitions, initialize the disk, or
-operate on another drive. After completion, KAIROS will record the new NTFS volume identity and
-recheck capacity and health before route installation.
+Blocked. After Stage 0B.1, a reviewed safe-discard decision, and explicit destructive-action
+approval, KAIROS will issue a guarded PowerShell block that re-resolves and rechecks the exact disk
+and partition before formatting only that partition as NTFS. It will not use `Clear-Disk`, delete
+partitions, initialize the disk, or operate on another drive. After completion, KAIROS will record
+the new NTFS volume identity and recheck capacity and health before route installation.
 
 ### Stage 1 - route installation and byte probe
 

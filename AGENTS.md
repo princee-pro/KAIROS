@@ -26,8 +26,11 @@ without valid out-of-sample evidence.
   574-week range and sealed holdout, confirmed 931.47 GB free on dedicated `E:`, and supplied a
   complete permission PDF. The three-document private evidence manifest validates with zero
   findings. The read-only route preflight found that `E:` is exFAT, so direct routing was rejected
-  before any write. No multi-year batch has been acquired. Performance research remains blocked
-  until multi-year history is acquired and validated.
+  before any write. The physical-disk safety checks subsequently passed, but the volume contains
+  exactly two unidentified non-system top-level items. Formatting remains blocked until a bounded
+  read-only inventory identifies them and the user confirms that no needed data would be erased.
+  No multi-year batch has been acquired. Performance research remains blocked until multi-year
+  history is acquired and validated.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -65,12 +68,15 @@ Preserve the validated pilot and the partitioned official-JForex design in ADR-0
 range, storage budget, regime-coverage target, sealed final-holdout boundary, target capacity, and
 private evidence are approved. Keep the Java exporter unchanged. The first route preflight found
 the dedicated `E:` volume is exFAT. Reject direct acquisition, a junction to exFAT, an NTFS VHDX on
-exFAT, and third-party in-place conversion. Complete the read-only physical-disk and emptiness
-preflight. A destructive NTFS format requires separate explicit approval. Only after a native NTFS
-target passes may KAIROS install the narrow reversible junction, pass its byte probe, and run one
-routed default-week JForex smoke. Then issue a separate exact first-run card. Preserve the passed
-compile, two byte-identical one-week runtime batches, and two byte-identical two-partition boundary
-batches. Validate every large partition and boundary and compare every repeated partition before
-derived records are permitted under ADR-0007. Do not fit or tune a strategy on the pilot, use the
-website CSV sample, access unofficial `.bi5` files, implement Checkpoint 0.5 services, open the
-final holdout, or promote a model without a separate reviewed decision.
+exFAT, and third-party in-place conversion. The physical-disk safety sub-gate passes, but the
+emptiness sub-gate found two unidentified non-system top-level items. Complete only the documented
+bounded read-only inventory. Do not open, execute, move, rename, or delete either item. A destructive
+NTFS format requires both a safe-discard decision and separate explicit approval. Only after a
+native NTFS target passes may KAIROS install the narrow reversible junction, pass its byte probe,
+and run one routed default-week JForex smoke. Then issue a separate exact first-run card. Preserve
+the passed compile, two byte-identical one-week runtime batches, and two byte-identical
+two-partition boundary batches. Validate every large partition and boundary and compare every
+repeated partition before derived records are permitted under ADR-0007. Do not fit or tune a
+strategy on the pilot, use the website CSV sample, access unofficial `.bi5` files, implement
+Checkpoint 0.5 services, open the final holdout, or promote a model without a separate reviewed
+decision.
