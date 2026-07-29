@@ -67,8 +67,9 @@ instructions are in the
 [partitioned acquisition runbook](../../docs/data-sources/dukascopy-jforex-partitioned-acquisition.md).
 Do not start a multi-year run until the separate
 [external-drive route](../../docs/data-sources/dukascopy-jforex-storage-routing-2026-07-29.md) passes
-its read-only preflight, junction byte probe, and routed default-week smoke and KAIROS issues an
-exact first-run card.
+its physical-disk/emptiness preflight, separately authorized native NTFS preparation, junction byte
+probe, and routed default-week smoke and KAIROS issues an exact first-run card. The current exFAT
+volume is not an approved authoritative acquisition target.
 
 The partitioned source passed compilation and two controlled one-week runtime acquisitions in the
 user's JForex demo environment on 2026-07-22. Both batches passed independently, their compressed

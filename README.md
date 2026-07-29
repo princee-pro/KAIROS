@@ -219,10 +219,12 @@ independent two-partition boundary-smoke batches also passed: both partitions we
 all 963,951 keyed rows were unchanged, and the adjacent boundary was clean in each run. On
 2026-07-29 the user approved the 574-week range and 52-week sealed holdout, confirmed 931.47 GB free
 on dedicated `E:`, and supplied a complete permission PDF. The three-document private evidence
-manifest validates with zero findings. The Java exporter remains unchanged. Before the first large
-run, the reversible
+manifest validates with zero findings. The Java exporter remains unchanged. The read-only route
+preflight then found that `E:` is exFAT, which fails the authoritative-store gate because exFAT
+lacks metadata journaling and a change log. No write occurred. Before the first large run, the
 [`external-drive route`](docs/data-sources/dukascopy-jforex-storage-routing-2026-07-29.md) must pass
-its volume/filesystem preflight, junction byte probe, and routed default-week smoke. Performance
-research remains blocked. Checkpoint 0.5 remains locked; neither synthetic fixtures nor the pilot
-smoke establishes an edge. The approved interval, capacity, evidence, and holdout roles are recorded
-in the [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).
+its physical-disk/emptiness preflight, separately authorized native NTFS preparation, junction byte
+probe, and routed default-week smoke. Performance research remains blocked. Checkpoint 0.5 remains
+locked; neither synthetic fixtures nor the pilot smoke establishes an edge. The approved interval,
+capacity, evidence, and holdout roles are recorded in the
+[`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

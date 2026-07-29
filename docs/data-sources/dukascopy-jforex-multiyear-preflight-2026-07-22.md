@@ -5,8 +5,9 @@
 **Range, holdout, capacity, and private evidence approved; no multi-year download authorized yet.**
 The repeated one-week and two-partition runtime gates pass. On 2026-07-29 the user approved the
 exact range and chronological roles, supplied a complete permission PDF, and confirmed 931.47 GB
-free on a dedicated external `E:` drive. A reversible storage route and one-week route smoke must
-still pass before the first large JForex run card is issued.
+free on a dedicated external `E:` drive. The first route preflight found `E:` is exFAT. A native
+NTFS target, reversible storage route, and one-week route smoke must still pass before the first
+large JForex run card is issued.
 
 This is an acquisition and evidence plan, not a claim that EUR/USD is predictable or profitable.
 The final holdout remains unopened, and no pilot data may be used to fit, tune, rank, or promote a
@@ -72,7 +73,7 @@ The user's storage evidence reports:
 | Drive | Used | Free | Decision |
 | --- | ---: | ---: | --- |
 | `C:` | 206.77 GB | 11.70 GB | Prohibited for either large acquisition |
-| `E:` | 0.02 GB | 931.47 GB | Capacity pass; dedicated private external-drive target |
+| `E:` | 0.02 GB | 931.47 GB | Capacity pass; filesystem gate fails because the volume is exFAT |
 
 The private storage-evidence screenshot has SHA-256
 `a2b91d6fe68a345075ee7e1ae7c10e882b9a6db90f9e779efa4c5ee4906951ba`. The screenshot remains
@@ -108,7 +109,7 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 | Private source evidence | Pass | Three non-empty documents frozen; manifest validates with zero findings |
 | Target-drive capacity | Pass | `E:` has 931.47 GB free; `C:` is explicitly prohibited |
 | Range and role review | Pass | User accepted the exact interval and three chronological roles |
-| External-drive route | Blocked | NTFS/volume identity, junction probe, and one-week routed smoke must pass |
+| External-drive route | Blocked | exFAT rejected; physical-disk/emptiness check, native NTFS preparation, junction probe, and routed smoke must pass |
 | Large-run authorization | Blocked | Route smoke passes and a separate exact first-run card is issued |
 
 ## Holdout quarantine rules
@@ -124,14 +125,15 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 
 ## Exact next external handoff
 
-Do not run JForex. Keep JForex closed and perform only Stage 0 in the
-[external-drive routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). It is a read-only
-PowerShell inspection of:
+Do not run JForex. Keep JForex closed and perform only Stage 0B in the
+[external-drive routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). It is a second
+read-only PowerShell inspection of:
 
-- the `E:` filesystem, health, free space, label, and serial number;
-- the current JForex output-directory type and any existing junction target; and
-- the proposed private target path.
+- the physical disk and partition resolved from `E:`;
+- boot/system/offline/read-only safety properties; and
+- the count of non-system top-level items without displaying their names.
 
-Return the complete PowerShell output. Do not create or rename a directory, create a junction, move
-pilot data, or start JForex yet. After that read-only output passes, KAIROS will issue the exact
-route-installation and byte-probe block. The 574-partition acquisition remains unauthorized.
+Return the complete PowerShell output. Do not format, convert, repartition, initialize, label, or
+write to `E:`. Do not create or rename a directory, create a junction, move pilot data, or start
+JForex. Even a passing output does not authorize formatting; explicit erasure approval is required
+first. The 574-partition acquisition remains unauthorized.

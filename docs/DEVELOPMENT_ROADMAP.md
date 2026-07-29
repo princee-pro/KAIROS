@@ -47,9 +47,11 @@
   independent controlled two-partition smokes pass with byte-identical partitions, 963,951 unchanged
   keyed rows, and one clean adjacent boundary per batch. No multi-year acquisition has started. The
   exact range, regime roles, 52-week sealed holdout, private source evidence, and 931.47 GB
-  dedicated `E:` capacity were approved on 2026-07-29. The Java exporter remains unchanged. A
-  reversible external-drive junction, byte probe, and routed default-week smoke must pass before a
-  separate first multi-year run card is issued.
+  dedicated `E:` capacity were approved on 2026-07-29. The Java exporter remains unchanged. The
+  read-only route preflight found `E:` is exFAT, so direct routing is rejected. A native NTFS target,
+  reversible junction, byte probe, and routed default-week smoke must pass before a separate first
+  multi-year run card is issued. Formatting remains blocked on disk/emptiness checks and explicit
+  destructive-action approval.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 
