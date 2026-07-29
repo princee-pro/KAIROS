@@ -47,10 +47,14 @@ and ASK downloads. The captured Historical Data Export page describes free CSV e
 and backtesting. The captured Terms of Use motivated the original hold; the later direct Support
 reply resolves that permission hold for the specifically described private project.
 
-The newly uploaded PDF copy of the Support email arrived as an empty file in this workspace, so it
-cannot serve as a byte-for-byte evidence artifact. The underlying official thread was independently
-verified read-only in the user's connected Gmail account. The user should retain the original email
-and local PDF privately.
+The initial PDF copy of the Support email arrived empty and was rejected. On 2026-07-29 the user
+supplied a complete 115,130-byte replacement. It opens as one unencrypted page, visibly contains the
+Support reply and the enumerated request, and has SHA-256
+`60795a374b90edca97d3d42c0f763cde8d7f1c7258c7e8c25791ca6a6d4d199d`. Together with the existing
+Terms and export-documentation PDFs, the private evidence manifest validates all three files with
+zero findings. Its evidence-contract SHA-256 is
+`b82a9ecd46a6185886457cea2ad7f4c4db1557f941923bbd27d21170d4b44b39`. The email, PDFs, and manifest
+remain private and outside Git.
 
 ## Format-only findings for the website CSV sample
 

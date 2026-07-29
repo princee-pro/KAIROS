@@ -7,17 +7,20 @@ exporter compiled successfully in JForex demo and its first controlled one-week 
 validation. A second independent one-week batch also passed, and the two compressed partitions were
 byte-identical with zero revised rows. Two independent controlled two-partition boundary smokes also
 passed: both partitions were byte-identical, all 963,951 keyed rows were unchanged, and each batch
-had one clean adjacent boundary. No multi-year batch has been authorized or downloaded.
+had one clean adjacent boundary. On 2026-07-29 the range, holdout, private evidence, and 931.47 GB
+`E:` capacity gates passed. No multi-year batch has been authorized or downloaded; the
+external-drive route and one-week route smoke are the remaining pre-run gate.
 
 The hashes and aggregate boundary evidence are recorded in the
 [two-partition smoke validation](dukascopy-jforex-two-partition-smoke-validation-2026-07-22.md).
-The proposed range, storage estimates, chronological roles, and unresolved authorization gates are
+The approved range, storage estimates, chronological roles, and remaining authorization gate are
 recorded in the
 [multi-year preflight](dukascopy-jforex-multiyear-preflight-2026-07-22.md).
 
-Do not approve the proposed multi-year dates until target-drive capacity is confirmed and the
-private source-evidence manifest passes. Do not use the website CSV exporter or an unofficial
-`.bi5` downloader.
+The approved external-drive routing design is recorded in
+[the storage-routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). Do not start a
+multi-year date range until its read-only preflight, junction probe, and routed one-week smoke pass.
+Do not use the website CSV exporter or an unofficial `.bi5` downloader.
 
 ## What the new exporter does
 
@@ -77,8 +80,9 @@ the JForex Local Run dialog.
 ## Phase C — acquire twice in JForex
 
 Status: both one-week batches passed independently and their comparison reports `BYTE_IDENTICAL`.
-Both independent two-partition boundary batches also passed and compare as `BYTE_IDENTICAL`. Do not
-start a multi-year range yet.
+Both independent two-partition boundary batches also passed and compare as `BYTE_IDENTICAL`.
+Range, holdout, evidence, and capacity are approved. Do not start a multi-year range until the
+external-drive route smoke passes and the first-run card is issued.
 
 For each of two independent runs:
 

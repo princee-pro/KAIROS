@@ -37,14 +37,18 @@ sequence-mismatched row. The first controlled two-partition boundary smoke for
 boundary is strictly increasing, and partition 0 remains byte-identical to the earlier one-week
 pulls. Its independent repeat also passes: the UUIDs differ, both compressed partitions are
 byte-identical, all 963,951 keyed rows are unchanged, and no revised, missing, extra, or
-sequence-mismatched row was found. No multi-year batch has been acquired. Before a large run, define
-a resource-aware date range, regime-coverage goal, and sealed final-holdout boundary without opening
-that holdout; freeze and verify the private source-evidence manifest as well. Keep every raw
-partition and evidence file private. Review the proposed values and unresolved gates in
-`docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md`; it is not a run
-authorization. Do not fit, tune, rank, or promote a strategy using the pilot. Only two clean repeated
-multi-year batches may proceed to derived-data design, and every candidate must later survive the
-full modeled-availability grid plus separate adverse execution-cost scenarios.
+sequence-mismatched row was found. No multi-year batch has been acquired. On 2026-07-29 the user
+approved the exact 574-week range, chronological roles, and 52-week sealed final holdout; confirmed
+931.47 GB free on dedicated external `E:`; and supplied a complete non-empty permission PDF. The
+three-document private evidence manifest validates with zero findings. Keep every raw partition and
+evidence file private. The next gate is the staged, reversible routing procedure in
+`docs/data-sources/dukascopy-jforex-storage-routing-2026-07-29.md`. Keep the Java exporter unchanged.
+First inspect the `E:` volume identity/filesystem and current JForex output path, then install the
+narrow `jforex-partitioned` junction, pass the byte probe, and pass one default-week JForex route
+smoke. Do not issue or run the first 574-partition card until that evidence is reviewed. Do not fit,
+tune, rank, or promote a strategy using the pilot. Only two clean repeated multi-year batches may
+proceed to derived-data design, and every candidate must later survive the full
+modeled-availability grid plus separate adverse execution-cost scenarios.
 
 Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
 credentials, executable orders, live data, paper-production services, or profitability claims.

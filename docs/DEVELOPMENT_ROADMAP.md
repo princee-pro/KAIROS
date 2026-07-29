@@ -46,9 +46,10 @@
   one-week batch and its revision comparison also pass with byte-identical partitions. Two
   independent controlled two-partition smokes pass with byte-identical partitions, 963,951 unchanged
   keyed rows, and one clean adjacent boundary per batch. No multi-year acquisition has started. The
-  exact range, resource budget, regime coverage, sealed holdout boundary, and private source evidence
-  must be approved first. A no-download multi-year preflight now proposes those boundaries and
-  remains blocked on target-drive capacity and the complete private permission PDF.
+  exact range, regime roles, 52-week sealed holdout, private source evidence, and 931.47 GB
+  dedicated `E:` capacity were approved on 2026-07-29. The Java exporter remains unchanged. A
+  reversible external-drive junction, byte probe, and routed default-week smoke must pass before a
+  separate first multi-year run card is issued.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

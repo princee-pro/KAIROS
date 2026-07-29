@@ -212,14 +212,17 @@ modeled sensitivity policy in
 as observed live latency. The scalable official-JForex acquisition path is now implemented under
 [`ADR-0008`](docs/adr/0008-partitioned-jforex-acquisition.md): fixed UTC partitions, immutable gzip
 callbacks, frozen manifests, exact boundary reconciliation, repeated-batch revision comparison, and
-private evidence hashing. No multi-year data have been downloaded. The next action is a reviewed
-date-range, storage, regime-coverage, and sealed-holdout plan. The partitioned source has now
+private evidence hashing. No multi-year data have been downloaded. The partitioned source has
 compiled in JForex demo. Two independent one-week runtime batches passed, their compressed
 partitions were byte-identical, and their decompressed bytes matched both earlier pilots. Two
 independent two-partition boundary-smoke batches also passed: both partitions were byte-identical,
-all 963,951 keyed rows were unchanged, and the adjacent boundary was clean in each run. No further
-JForex run is approved until the exact range, private storage budget, regime target, sealed holdout,
-and private source evidence are reviewed. Performance research remains blocked. Checkpoint 0.5
-remains locked; neither synthetic fixtures nor the pilot smoke establishes an edge.
-The proposed, still-blocked interval, storage budget, and holdout roles are recorded in the
-[`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).
+all 963,951 keyed rows were unchanged, and the adjacent boundary was clean in each run. On
+2026-07-29 the user approved the 574-week range and 52-week sealed holdout, confirmed 931.47 GB free
+on dedicated `E:`, and supplied a complete permission PDF. The three-document private evidence
+manifest validates with zero findings. The Java exporter remains unchanged. Before the first large
+run, the reversible
+[`external-drive route`](docs/data-sources/dukascopy-jforex-storage-routing-2026-07-29.md) must pass
+its volume/filesystem preflight, junction byte probe, and routed default-week smoke. Performance
+research remains blocked. Checkpoint 0.5 remains locked; neither synthetic fixtures nor the pilot
+smoke establishes an edge. The approved interval, capacity, evidence, and holdout roles are recorded
+in the [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

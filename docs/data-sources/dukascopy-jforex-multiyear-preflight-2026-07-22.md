@@ -2,17 +2,19 @@
 
 ## Decision state
 
-**Proposed; no download authorized.** The repeated one-week and two-partition runtime gates pass,
-but KAIROS must confirm private storage capacity and freeze the source-evidence manifest before the
-user starts either large JForex run.
+**Range, holdout, capacity, and private evidence approved; no multi-year download authorized yet.**
+The repeated one-week and two-partition runtime gates pass. On 2026-07-29 the user approved the
+exact range and chronological roles, supplied a complete permission PDF, and confirmed 931.47 GB
+free on a dedicated external `E:` drive. A reversible storage route and one-week route smoke must
+still pass before the first large JForex run card is issued.
 
 This is an acquisition and evidence plan, not a claim that EUR/USD is predictable or profitable.
 The final holdout remains unopened, and no pilot data may be used to fit, tune, rank, or promote a
 strategy.
 
-## Proposed immutable interval
+## Approved immutable interval
 
-| Field | Proposed value |
+| Field | Approved value |
 | --- | --- |
 | Instrument | EUR/USD |
 | Source | Official Dukascopy JForex `IHistory.readTicks` |
@@ -20,12 +22,13 @@ strategy.
 | Partition scheme | Fixed seven-day UTC partitions |
 | Partition count | 574 |
 | Expected independent acquisitions | 2, with different UUIDs |
-| Proposed semantic plan hash | `3c9bc52145942fcbb6d3d60679a9cf3d12c3812a251682abd1a92ddc5b7a8478` |
-| Authorization | Blocked pending the gates below |
+| Locked semantic plan hash | `3c9bc52145942fcbb6d3d60679a9cf3d12c3812a251682abd1a92ddc5b7a8478` |
+| Authorization | Range locked; first large run blocked on the external-drive route smoke |
 
 The checked-in planner accepts this interval and produces exactly adjacent Monday-to-Monday
 partitions. The first partition is `p00000_20150105_20150112`; the final partition is
-`p00573_20251229_20260105`.
+`p00573_20251229_20260105`. The planner was regenerated on 2026-07-29 and reproduced the same
+574 partitions and semantic plan hash.
 
 ## Predeclared chronological roles
 
@@ -64,6 +67,37 @@ expanded CSV copies. The 50 GB minimum assumes temporary files are cleaned only 
 and accepted private copies are verified. Less than 50 GB blocks the plan or requires a separately
 reviewed external drive.
 
+The user's storage evidence reports:
+
+| Drive | Used | Free | Decision |
+| --- | ---: | ---: | --- |
+| `C:` | 206.77 GB | 11.70 GB | Prohibited for either large acquisition |
+| `E:` | 0.02 GB | 931.47 GB | Capacity pass; dedicated private external-drive target |
+
+The private storage-evidence screenshot has SHA-256
+`a2b91d6fe68a345075ee7e1ae7c10e882b9a6db90f9e779efa4c5ee4906951ba`. The screenshot remains
+outside Git. The approved routing design and next read-only Windows check are recorded in the
+[external-drive routing gate](dukascopy-jforex-storage-routing-2026-07-29.md).
+
+## Private source-evidence freeze
+
+The complete permission PDF opens as one unencrypted page and contains Dukascopy Support's direct
+reply to the user's enumerated private-research request. KAIROS records the reply conservatively:
+the provider stated that publicly available data currently has no usage limitations and directed the
+user to the Strategy API, but did not answer every requested technical-semantic question.
+
+The three private files were frozen and validated together on 2026-07-29:
+
+| Role | Size | SHA-256 |
+| --- | ---: | --- |
+| Provider permission | 115,130 bytes | `60795a374b90edca97d3d42c0f763cde8d7f1c7258c7e8c25791ca6a6d4d199d` |
+| Terms of Use | 210,866 bytes | `b6598dd4396d8f3e22bfbfa5dc90b2d05d5c2901bd40c19d4127d83c6aac451d` |
+| Historical-export documentation | 168,537 bytes | `1dd527ff663cd6e7885ba4db786368ed1024938eea713dbe5c0ec0c8833dc332` |
+
+The private manifest validation verified all three files with zero findings. Its evidence-contract
+SHA-256 is `b82a9ecd46a6185886457cea2ad7f4c4db1557f941923bbd27d21170d4b44b39`.
+The PDFs and manifest remain outside Git. This is an evidence-integrity pass, not legal advice.
+
 ## Gates before either large run
 
 | Gate | Current state | Pass condition |
@@ -71,10 +105,11 @@ reviewed external drive.
 | Exporter compilation | Pass | Existing exact source remains unchanged and compiled |
 | One-week repeat | Pass | Two byte-identical independent partitioned batches |
 | Two-partition boundary repeat | Pass | Two byte-identical partitions; 963,951 unchanged keyed rows; clean boundary |
-| Private source evidence | Blocked | Non-empty permission, terms, and export-documentation files freeze and validate |
-| Target-drive capacity | Blocked | User confirms at least 50 GB free; 100 GB preferred |
-| Range and role review | Proposed | Exact interval and three chronological roles are accepted without inspecting holdout outcomes |
-| Large-run authorization | Blocked | All preceding gates pass and an explicit run card is issued |
+| Private source evidence | Pass | Three non-empty documents frozen; manifest validates with zero findings |
+| Target-drive capacity | Pass | `E:` has 931.47 GB free; `C:` is explicitly prohibited |
+| Range and role review | Pass | User accepted the exact interval and three chronological roles |
+| External-drive route | Blocked | NTFS/volume identity, junction probe, and one-week routed smoke must pass |
+| Large-run authorization | Blocked | Route smoke passes and a separate exact first-run card is issued |
 
 ## Holdout quarantine rules
 
@@ -89,17 +124,14 @@ reviewed external drive.
 
 ## Exact next external handoff
 
-Do not run JForex. On the Windows computer that stores
-`C:\Users\princ\JForex4\Strategies\files\KAIROS`, open PowerShell and run:
+Do not run JForex. Keep JForex closed and perform only Stage 0 in the
+[external-drive routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). It is a read-only
+PowerShell inspection of:
 
-```powershell
-Get-PSDrive -Name C | Select-Object Name,@{Name='UsedGB';Expression={[math]::Round($_.Used / 1GB,2)}},@{Name='FreeGB';Expression={[math]::Round($_.Free / 1GB,2)}}
-```
+- the `E:` filesystem, health, free space, label, and serial number;
+- the current JForex output-directory type and any existing junction target; and
+- the proposed private target path.
 
-Return the printed result or a screenshot. Also attach a complete, non-empty PDF of the Dukascopy
-permission response; the earlier attachment available to this workspace has zero bytes. Do not send
-credentials, account identifiers, or API tokens.
-
-After those two inputs pass, KAIROS can freeze the private evidence, lock the plan, and issue a
-separate step-by-step run card. Until then, the JForex parameters must remain unchanged and no
-multi-year acquisition is approved.
+Return the complete PowerShell output. Do not create or rename a directory, create a junction, move
+pilot data, or start JForex yet. After that read-only output passes, KAIROS will issue the exact
+route-installation and byte-probe block. The 574-partition acquisition remains unauthorized.
