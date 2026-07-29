@@ -7,8 +7,8 @@ The repeated one-week and two-partition runtime gates pass. On 2026-07-29 the us
 exact range and chronological roles, supplied a complete permission PDF, and confirmed 931.47 GB
 free on a dedicated external `E:` drive. The first route preflight found `E:` is exFAT. A native
 NTFS target, reversible storage route, and one-week route smoke must still pass before the first
-large JForex run card is issued. The physical-disk safety sub-gate passes, but two unidentified
-non-system top-level items keep the emptiness and format gates blocked.
+large JForex run card is issued. The physical-disk safety and safe-discard sub-gates pass; a
+read-only known host-persistence indicator check and explicit format approval remain blocked.
 
 This is an acquisition and evidence plan, not a claim that EUR/USD is predictable or profitable.
 The final holdout remains unopened, and no pilot data may be used to fit, tune, rank, or promote a
@@ -110,7 +110,7 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 | Private source evidence | Pass | Three non-empty documents frozen; manifest validates with zero findings |
 | Target-drive capacity | Pass | `E:` has 931.47 GB free; `C:` is explicitly prohibited |
 | Range and role review | Pass | User accepted the exact interval and three chronological roles |
-| External-drive route | Blocked | Physical safety passes; two unidentified items, exFAT, native NTFS preparation, junction probe, and routed smoke remain |
+| External-drive route | Blocked | Physical safety and safe-discard pass; host-indicator check, explicit NTFS preparation approval, junction probe, and routed smoke remain |
 | Large-run authorization | Blocked | Route smoke passes and a separate exact first-run card is issued |
 
 ## Holdout quarantine rules
@@ -126,14 +126,15 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 
 ## Exact next external handoff
 
-Do not run JForex. Keep JForex closed and perform only Stage 0B.1 in the
-[external-drive routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). The physical-disk
-safety inspection passes, but exactly two non-system top-level entries exist. The bounded block
-prints their recursive file metadata, SHA-256 hashes, applicable Authenticode status, and version
-metadata without writing to the drive.
+Do not run JForex. Keep JForex closed and perform only Stage 0B.2 in the
+[external-drive routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). Stage 0B.1 found an
+unsigned `USB-Explorer.exe` and an identical nested payload whose SHA-256 exactly matches a public
+malicious-behavior report. The inventory script read metadata and hashes; it did not execute either
+payload. Run only the bounded read-only Windows host-indicator block and answer whether the
+executable was ever intentionally opened or run.
 
-Return both complete titled output sections. Do not open or execute either item. Do not format,
-convert, repartition, initialize, label, delete, move, rename, or write to `E:`. Do not create a
-directory or junction, move pilot data, or start JForex. A later safe-discard decision still does
-not authorize formatting; explicit erasure approval is separately required. The 574-partition
-acquisition remains unauthorized.
+Return the complete titled output. Do not open or execute either item. Do not format, convert,
+repartition, initialize, label, delete, move, rename, or write to `E:`. Do not create a directory
+or junction, move pilot data, or start JForex. A clean indicator result still does not authorize
+formatting; explicit erasure approval is separately required. The 574-partition acquisition
+remains unauthorized.

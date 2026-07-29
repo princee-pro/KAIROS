@@ -26,9 +26,12 @@ without valid out-of-sample evidence.
   574-week range and sealed holdout, confirmed 931.47 GB free on dedicated `E:`, and supplied a
   complete permission PDF. The three-document private evidence manifest validates with zero
   findings. The read-only route preflight found that `E:` is exFAT, so direct routing was rejected
-  before any write. The physical-disk safety checks subsequently passed, but the volume contains
-  exactly two unidentified non-system top-level items. Formatting remains blocked until a bounded
-  read-only inventory identifies them and the user confirms that no needed data would be erased.
+  before any write. The physical-disk safety checks subsequently passed. The bounded inventory
+  then identified an unsigned `USB-Explorer.exe` and a directory containing a byte-identical copy;
+  their exact SHA-256 has a public malicious-behavior report. No ordinary personal or work data was
+  inventoried, so the entries are safe-discard candidates. Formatting remains blocked until the
+  known host-persistence indicators are checked and the user separately gives explicit erasure
+  approval for the re-resolved external volume.
   No multi-year batch has been acquired. Performance research remains blocked until multi-year
   history is acquired and validated.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
@@ -68,12 +71,13 @@ Preserve the validated pilot and the partitioned official-JForex design in ADR-0
 range, storage budget, regime-coverage target, sealed final-holdout boundary, target capacity, and
 private evidence are approved. Keep the Java exporter unchanged. The first route preflight found
 the dedicated `E:` volume is exFAT. Reject direct acquisition, a junction to exFAT, an NTFS VHDX on
-exFAT, and third-party in-place conversion. The physical-disk safety sub-gate passes, but the
-emptiness sub-gate found two unidentified non-system top-level items. Complete only the documented
-bounded read-only inventory. Do not open, execute, move, rename, or delete either item. A destructive
-NTFS format requires both a safe-discard decision and separate explicit approval. Only after a
-native NTFS target passes may KAIROS install the narrow reversible junction, pass its byte probe,
-and run one routed default-week JForex smoke. Then issue a separate exact first-run card. Preserve
+exFAT, and third-party in-place conversion. The physical-disk safety sub-gate passes. The bounded
+inventory identified a known malicious `USB-Explorer.exe` payload and an identical nested copy;
+do not open, execute, move, rename, or manually delete them. Complete only the documented read-only
+host-exposure indicator check. A destructive NTFS format requires a clean reviewed result and
+separate explicit approval for the exact re-resolved external volume. Only after a native NTFS
+target passes may KAIROS install the narrow reversible junction, pass its byte probe, and run one
+routed default-week JForex smoke. Then issue a separate exact first-run card. Preserve
 the passed compile, two byte-identical one-week runtime batches, and two byte-identical
 two-partition boundary batches. Validate every large partition and boundary and compare every
 repeated partition before derived records are permitted under ADR-0007. Do not fit or tune a

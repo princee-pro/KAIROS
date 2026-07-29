@@ -2,8 +2,8 @@
 
 ## Decision state
 
-**Capacity and physical-disk safety pass; filesystem and emptiness suitability fail; no filesystem
-write or JForex run is authorized.**
+**Capacity, physical-disk safety, and safe-discard pass; host-exposure and filesystem preparation
+remain blocked; no filesystem write or JForex run is authorized.**
 
 The user confirmed on 2026-07-29 that `C:` has only 11.70 GB free and that the dedicated external
 `E:` drive has 931.47 GB free. `C:` is prohibited as the target for either multi-year acquisition.
@@ -16,9 +16,12 @@ E:\KAIROS_PRIVATE\raw\eur_usd\dukascopy\jforex-partitioned
 The completed read-only routing preflight subsequently established that `E:` is healthy and
 operational but formatted as exFAT. The existing JForex-facing source is a normal directory, not a
 link, and the intended target does not yet exist. The physical-disk follow-up resolved the intended
-healthy, online, writable, non-boot, non-system USB HDD, but found exactly two unidentified
-non-system top-level items. KAIROS therefore rejected route installation and formatting before any
-write occurred.
+healthy, online, writable, non-boot, non-system USB HDD. The bounded item inventory then identified
+an unsigned `USB-Explorer.exe` and a directory containing a byte-identical executable. The exact
+payload SHA-256 has a public malicious-behavior report. No ordinary personal, work, or backup data
+was inventoried, so the two top-level entries are safe-discard candidates. KAIROS still rejects
+route installation and formatting until the known Windows persistence indicators are checked and
+the user separately authorizes erasing the re-resolved external volume.
 
 The checked-in Java exporter remains byte-for-byte unchanged. It resolves its output under:
 
@@ -136,7 +139,7 @@ Only aggregate findings are recorded in Git:
 - `E:` is healthy and operational with 931.47 GB free; and
 - `E:` is exFAT, so the NTFS gate fails.
 
-### Stage 0B - read-only physical-disk and emptiness preflight (complete, emptiness fails)
+### Stage 0B - read-only physical-disk and emptiness preflight (complete)
 
 The user ran this block with JForex closed and made no filesystem changes:
 
@@ -192,14 +195,12 @@ Only aggregate findings are recorded in Git:
 - the volume remains exFAT; and
 - exactly two non-system top-level items exist.
 
-The physical identity and safety sub-gates pass. The emptiness sub-gate fails, so formatting remains
-blocked. A nearly empty byte count, a familiar filename, or a valid digital signature is not enough
-to establish that a file is disposable.
+The physical identity and safety sub-gates pass. The initial emptiness sub-gate found two entries
+and correctly deferred their classification to Stage 0B.1.
 
-### Stage 0B.1 - bounded read-only item inventory
+### Stage 0B.1 - bounded read-only item inventory (complete)
 
-This is the only currently authorized Windows action. Keep JForex closed. Do not open or execute
-either item. Run the following block in the same Windows PowerShell console:
+The user ran the following block with JForex closed. It made no filesystem changes:
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -379,18 +380,199 @@ It prints names, types, sizes, timestamps, SHA-256 values, version metadata, and
 signature status to the console. It creates no file and contains no copy, move, rename, remove,
 format, partition, label, initialization, or junction operation.
 
-Return the complete two titled output sections. If the output is long, send consecutive screenshots
-with every row visible. Do not include the earlier private disk identifiers again.
+The private screenshot has SHA-256
+`48b8e75f753b4b5a436b0a20ae076aac5766f363c302b2b5f254842515c852b5`. Only
+non-personal security findings are recorded in Git:
 
-KAIROS may classify the entries as safe-discard candidates only after the inventory is complete,
-the metadata is consistent with unneeded manufacturer-supplied starter material, and the user
-confirms that neither entry is needed. Unknown, personal, work, backup, encrypted, unexpectedly
-large, unsigned-but-purporting-to-be-vendor, or incomplete inventory blocks formatting. A
-safe-discard classification still does not authorize erasure.
+- the two non-system top-level entries are an `Explorer` directory and `USB-Explorer.exe`;
+- the root executable is 7,546,516 bytes, unsigned, and has no company or product metadata;
+- the directory contains a nested unsigned 7,546,516-byte executable with exactly the same
+  SHA-256 as the root executable;
+- that shared SHA-256 is
+  `3f3e84744c41d44ce8ec2cbbb6e97b837b5ea9e18cadee57781497ad23d80e09`;
+- the remaining nested payload is a 68-byte `.exe` plus a 129-byte `desktop.ini`; and
+- no ordinary personal, work, backup, or KAIROS data was inventoried.
+
+An [ANY.RUN public sandbox report](https://any.run/report/3f3e84744c41d44ce8ec2cbbb6e97b837b5ea9e18cadee57781497ad23d80e09/571931b5-0d6e-4bf7-9835-890e0585b3cd)
+for the exact shared SHA-256 returns **Malicious activity** and observes the payload creating the
+`GPLControl` current-user autorun value for
+`C:\Users\Public\Libraries\GPLControl.exe`. This exact-hash match is much stronger evidence than a
+filename-only match. The inventory script used only read operations and did not execute the
+payload.
+
+The entries are classified as safe-discard candidates. They are not manufacturer starter material
+and must not be opened, executed, copied, moved, renamed, or manually deleted. Safe-discard status
+does not authorize erasure. Because the known sample attempts host persistence when executed,
+Stage 0B.2 must check those indicators before KAIROS requests formatting approval.
+
+### Stage 0B.2 - read-only known host-persistence indicator check
+
+This is the only currently authorized Windows action. Keep JForex closed. Do not browse `E:` in
+File Explorer and do not open either executable. Run the following block in ordinary Windows
+PowerShell; it reads known locations, process metadata, startup configuration, scheduled-task
+metadata, and Microsoft Defender status without changing them:
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$KnownPayloadHash = '3F3E847444C41D44CE8EC2CBBB6E97B837B5EA9E18CADEE57781497AD23D80E09'
+$KnownPersistencePath = 'C:\Users\Public\Libraries\GPLControl.exe'
+$KnownRunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$KnownRunValueName = 'GPLControl'
+
+$RunProperties = Get-ItemProperty -LiteralPath $KnownRunKey -ErrorAction SilentlyContinue
+$RunValue = if (
+    $null -ne $RunProperties -and
+    $RunProperties.PSObject.Properties.Name -contains $KnownRunValueName
+) {
+    [string]$RunProperties.$KnownRunValueName
+} else {
+    $null
+}
+
+$PersistenceFileExists = Test-Path -LiteralPath $KnownPersistencePath -PathType Leaf
+$PersistenceHash = if ($PersistenceFileExists) {
+    (Get-FileHash -LiteralPath $KnownPersistencePath -Algorithm SHA256).Hash
+} else {
+    $null
+}
+$PersistenceSignature = if ($PersistenceFileExists) {
+    [string](Get-AuthenticodeSignature -LiteralPath $KnownPersistencePath).Status
+} else {
+    $null
+}
+
+$MatchingProcesses = @(
+    Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.Name -in @('USB-Explorer.exe', 'GPLControl.exe') -or
+            $_.ExecutablePath -eq $KnownPersistencePath
+        } |
+        Select-Object Name, ProcessId, ExecutablePath
+)
+
+$MatchingStartupCommands = @(
+    Get-CimInstance Win32_StartupCommand -ErrorAction SilentlyContinue |
+        Where-Object {
+            "$($_.Name);$($_.Command);$($_.Location)" -match
+                '(?i)USB-Explorer|GPLControl|Users\\Public\\Libraries'
+        } |
+        Select-Object Name, Command, Location
+)
+
+$MatchingScheduledTasks = @(
+    Get-ScheduledTask -ErrorAction SilentlyContinue |
+        Where-Object {
+            $TaskText = @($_.TaskName, $_.TaskPath) + @(
+                $_.Actions |
+                    ForEach-Object { "$($_.Execute) $($_.Arguments)" }
+            )
+            ($TaskText -join ';') -match
+                '(?i)USB-Explorer|GPLControl|Users\\Public\\Libraries'
+        } |
+        Select-Object TaskPath, TaskName, State
+)
+
+$DefenderStatus = if (
+    Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue
+) {
+    Get-MpComputerStatus -ErrorAction SilentlyContinue
+} else {
+    $null
+}
+$DefenderPreference = if (
+    Get-Command Get-MpPreference -ErrorAction SilentlyContinue
+) {
+    Get-MpPreference -ErrorAction SilentlyContinue
+} else {
+    $null
+}
+$SuspiciousDefenderExclusions = if ($DefenderPreference) {
+    @(
+        @($DefenderPreference.ExclusionPath) +
+        @($DefenderPreference.ExclusionProcess) |
+            Where-Object {
+                $_ -and
+                [string]$_ -match
+                    '(?i)USB-Explorer|GPLControl|Users\\Public\\Libraries'
+            }
+    )
+} else {
+    @()
+}
+$RelevantDefenderDetections = if (
+    Get-Command Get-MpThreatDetection -ErrorAction SilentlyContinue
+) {
+    @(
+        Get-MpThreatDetection -ErrorAction SilentlyContinue |
+            Where-Object {
+                (@($_.Resources) -join ';') -match
+                    '(?i)USB-Explorer|GPLControl|Users\\Public\\Libraries|E:\\'
+            } |
+            Select-Object InitialDetectionTime, ThreatID, ActionSuccess, Resources
+    )
+} else {
+    @()
+}
+
+'KAIROS STAGE 0B.2 KNOWN-INDICATOR SUMMARY'
+[pscustomobject]@{
+    CheckTimeUtc                       = (Get-Date).ToUniversalTime().ToString('o')
+    KnownPersistenceFileExists         = $PersistenceFileExists
+    KnownPersistenceSHA256             = $PersistenceHash
+    PersistenceMatchesKnownPayload     = $PersistenceHash -eq $KnownPayloadHash
+    KnownPersistenceAuthenticodeStatus = $PersistenceSignature
+    GPLControlRunValue                 = $RunValue
+    MatchingProcessCount               = $MatchingProcesses.Count
+    MatchingStartupCommandCount        = $MatchingStartupCommands.Count
+    MatchingScheduledTaskCount         = $MatchingScheduledTasks.Count
+    RelevantDefenderDetectionCount     = $RelevantDefenderDetections.Count
+    SuspiciousDefenderExclusionCount   = $SuspiciousDefenderExclusions.Count
+    DefenderAntivirusEnabled           = if ($DefenderStatus) {
+        $DefenderStatus.AntivirusEnabled
+    } else {
+        $null
+    }
+    DefenderRealTimeProtectionEnabled  = if ($DefenderStatus) {
+        $DefenderStatus.RealTimeProtectionEnabled
+    } else {
+        $null
+    }
+    DefenderSignatureLastUpdated       = if ($DefenderStatus) {
+        $DefenderStatus.AntivirusSignatureLastUpdated
+    } else {
+        $null
+    }
+} | Format-List
+
+'KAIROS STAGE 0B.2 MATCHING PROCESSES'
+$MatchingProcesses | Format-List
+'KAIROS STAGE 0B.2 MATCHING STARTUP COMMANDS'
+$MatchingStartupCommands | Format-List
+'KAIROS STAGE 0B.2 MATCHING SCHEDULED TASKS'
+$MatchingScheduledTasks | Format-List
+'KAIROS STAGE 0B.2 RELEVANT DEFENDER DETECTIONS'
+$RelevantDefenderDetections | Format-List
+'KAIROS STAGE 0B.2 SUSPICIOUS DEFENDER EXCLUSIONS'
+$SuspiciousDefenderExclusions | Format-List
+```
+
+Microsoft documents the read operations used above through the
+[Defender PowerShell module](https://learn.microsoft.com/powershell/module/defender/),
+[`Get-ItemProperty`](https://learn.microsoft.com/powershell/module/microsoft.powershell.management/get-itemproperty),
+and
+[`Get-CimInstance`](https://learn.microsoft.com/powershell/module/cimcmdlets/get-ciminstance).
+The block does not update signatures, start a scan, stop a process, remove a threat, edit the
+registry, change Defender settings, or write a file.
+
+Return the complete titled output and state whether `USB-Explorer.exe` was ever intentionally
+double-clicked or run: **yes**, **no**, or **unsure**. Any positive indicator or a **yes/unsure**
+answer switches the next step to host isolation and a Microsoft Defender Offline scan. A clean
+result plus a confirmed **no** permits KAIROS to request—but does not itself grant—explicit NTFS
+format authorization.
 
 ### Stage 0C - NTFS volume preparation
 
-Blocked. After Stage 0B.1, a reviewed safe-discard decision, and explicit destructive-action
+Blocked. After Stage 0B.2, a reviewed host-safety decision, and explicit destructive-action
 approval, KAIROS will issue a guarded PowerShell block that re-resolves and rechecks the exact disk
 and partition before formatting only that partition as NTFS. It will not use `Clear-Disk`, delete
 partitions, initialize the disk, or operate on another drive. After completion, KAIROS will record

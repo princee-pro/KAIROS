@@ -46,14 +46,16 @@ evidence file private. The next gate is the staged, reversible routing procedure
 The first read-only inspection found that `E:` is healthy with 931.47 GB free but formatted as
 exFAT; the source is a normal directory and the target is absent. No write occurred. Reject direct
 exFAT routing, an NTFS VHDX on exFAT, and third-party conversion. The read-only physical-disk safety
-sub-gate passes, but the emptiness check found exactly two unidentified non-system top-level items.
-Complete only the documented bounded read-only Stage 0B.1 inventory. Do not open, execute, move,
-rename, or delete either item. Formatting remains blocked until the inventory supports a reviewed
-safe-discard decision and the user separately authorizes erasing the exact verified volume. After a
-native NTFS target passes, install the narrow `jforex-partitioned` junction, pass the byte probe, and
-pass one default-week JForex route smoke. Do not issue or run the first 574-partition card until
-that evidence is reviewed. Do not fit, tune, rank, or promote a strategy using the pilot. Only two
-clean repeated multi-year batches may proceed to derived-data design, and every candidate must
+sub-gate passes. Stage 0B.1 identified an unsigned `USB-Explorer.exe` and a byte-identical nested
+copy whose exact SHA-256 has a public malicious-behavior report. No ordinary personal or work data
+was inventoried, so both top-level entries are safe-discard candidates, but they must not be opened,
+executed, moved, renamed, or manually deleted. Complete only the documented Stage 0B.2 read-only
+known host-persistence indicator check. Formatting remains blocked until that result is reviewed
+and the user separately authorizes erasing the exact re-resolved external volume. After a native
+NTFS target passes, install the narrow `jforex-partitioned` junction, pass the byte probe, and pass
+one default-week JForex route smoke. Do not issue or run the first 574-partition card until that
+evidence is reviewed. Do not fit, tune, rank, or promote a strategy using the pilot. Only two clean
+repeated multi-year batches may proceed to derived-data design, and every candidate must
 later survive the full modeled-availability grid plus separate adverse execution-cost scenarios.
 
 Do not open the sealed final holdout during exploratory work. Do not add broker connectivity,
