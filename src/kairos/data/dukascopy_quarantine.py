@@ -250,6 +250,30 @@ def _load_contract(path: Path, model_type: type[StrictContract], label: str) -> 
         raise DukascopyQuarantineInputError(f"invalid {label} {path}: {exc}") from exc
 
 
+def _load_batch_validation_report(path: Path) -> DukascopyBatchReportV1:
+    """Load a frozen validator report and verify its serialized computed result."""
+
+    sentinel = object()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("report root must be a JSON object")
+        serialized_batch_passed = payload.pop("batch_passed", sentinel)
+        report = DukascopyBatchReportV1.model_validate(payload)
+        if serialized_batch_passed is not sentinel:
+            if type(serialized_batch_passed) is not bool:
+                raise ValueError("serialized batch_passed must be a JSON boolean")
+            if serialized_batch_passed != report.batch_passed:
+                raise ValueError(
+                    "serialized batch_passed does not match the independently recomputed result"
+                )
+        return report
+    except (OSError, ValueError) as exc:
+        raise DukascopyQuarantineInputError(
+            f"invalid batch validation report {path}: {exc}"
+        ) from exc
+
+
 def _parse_event_time(value: str) -> datetime:
     if len(value) != 24 or not value.endswith("Z") or value[19] != ".":
         raise ValueError("event time is not canonical millisecond UTC")
@@ -345,11 +369,7 @@ def adjudicate_dukascopy_batch_quarantine(
 ) -> DukascopyBatchQuarantineReportV1:
     """Authorize an exact derived exclusion while leaving raw validation failed and immutable."""
 
-    report = _load_contract(
-        validation_report_path,
-        DukascopyBatchReportV1,
-        "batch validation report",
-    )
+    report = _load_batch_validation_report(validation_report_path)
     registry = _load_contract(
         registry_path,
         DukascopyKnownAnomalyRegistryV1,
@@ -365,7 +385,6 @@ def adjudicate_dukascopy_batch_quarantine(
         DukascopyBatchManifestV1,
         "batch manifest",
     )
-    assert isinstance(report, DukascopyBatchReportV1)
     assert isinstance(registry, DukascopyKnownAnomalyRegistryV1)
     assert isinstance(plan, DukascopyAcquisitionPlanV1)
     assert isinstance(batch, DukascopyBatchManifestV1)

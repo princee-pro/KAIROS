@@ -273,6 +273,7 @@ def _write_anomaly_fixture(
     tmp_path: Path,
     *,
     policy_changes: Mapping[str, object] | None = None,
+    serialized_batch_passed: bool | None = None,
 ) -> tuple[Path, Path, Path]:
     plan = build_dukascopy_acquisition_plan(START, END)
     batch_dir = _write_batch(
@@ -286,6 +287,13 @@ def _write_anomaly_fixture(
     assert not report.batch_passed
     report_path = tmp_path / "validation-report.json"
     _write_json(report_path, report)
+    if serialized_batch_passed is not None:
+        report_payload = json.loads(report_path.read_text(encoding="utf-8"))
+        report_payload["batch_passed"] = serialized_batch_passed
+        report_path.write_text(
+            json.dumps(report_payload, indent=2) + "\n",
+            encoding="utf-8",
+        )
     batch = DukascopyBatchManifestV1.model_validate_json(
         (batch_dir / "batch-manifest.json").read_text(encoding="utf-8")
     )
@@ -833,6 +841,53 @@ def test_fingerprint_bound_quarantine_authorizes_only_derived_exclusion(
         )
         == report
     )
+
+
+def test_quarantine_accepts_verified_serialized_batch_result(tmp_path: Path) -> None:
+    batch_dir, report_path, registry_path = _write_anomaly_fixture(
+        tmp_path,
+        serialized_batch_passed=False,
+    )
+
+    report = adjudicate_dukascopy_batch_quarantine(
+        batch_dir,
+        report_path,
+        registry_path,
+    )
+
+    assert report.adjudication_passed
+    assert not report.raw_batch_passed
+
+
+@pytest.mark.parametrize(
+    ("serialized_value", "expected_message"),
+    [
+        (True, "does not match the independently recomputed result"),
+        ("false", "must be a JSON boolean"),
+    ],
+)
+def test_quarantine_rejects_invalid_serialized_batch_result(
+    tmp_path: Path,
+    serialized_value: object,
+    expected_message: str,
+) -> None:
+    batch_dir, report_path, registry_path = _write_anomaly_fixture(tmp_path)
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    payload["batch_passed"] = serialized_value
+    report_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    with pytest.raises(DukascopyQuarantineInputError, match=expected_message):
+        adjudicate_dukascopy_batch_quarantine(batch_dir, report_path, registry_path)
+
+
+def test_quarantine_report_loader_remains_strict_for_other_fields(tmp_path: Path) -> None:
+    batch_dir, report_path, registry_path = _write_anomaly_fixture(tmp_path)
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    payload["unexpected_field"] = "must fail closed"
+    report_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    with pytest.raises(DukascopyQuarantineInputError, match="Extra inputs are not permitted"):
+        adjudicate_dukascopy_batch_quarantine(batch_dir, report_path, registry_path)
 
 
 @pytest.mark.parametrize(
