@@ -1,0 +1,73 @@
+{
+  "schema_version": "dukascopy_known_anomaly_registry.v1",
+  "reviewed_at_utc": "2026-07-31T16:15:00Z",
+  "entries": [
+    {
+      "anomaly_id": "dukascopy-eurusd-20241009-2305-source-quote-anomaly",
+      "source": "dukascopy-jforex-history",
+      "instrument": "EUR/USD",
+      "approved_plan_contract_sha256": "3c9bc52145942fcbb6d3d60679a9cf3d12c3812a251682abd1a92ddc5b7a8478",
+      "partition_id": "p00509_20241007_20241014",
+      "partition_requested_from_utc": "2024-10-07T00:00:00.000Z",
+      "partition_requested_to_exclusive_utc": "2024-10-14T00:00:00.000Z",
+      "partition_ticks_size_bytes": 6284026,
+      "partition_ticks_sha256": "82334fe6ca840a231d25595524105bd67d211d46a3d6015d919072d5778024d2",
+      "partition_csv_sha256": "57bab9622d4e4d642018583a528341454a4aec6af78d441a16702cb7e7f9fe20",
+      "partition_callback_count": 395309,
+      "quarantine_from_utc": "2024-10-09T23:05:00.000Z",
+      "quarantine_to_exclusive_utc": "2024-10-10T01:00:00.055Z",
+      "first_invalid_event_time_utc": "2024-10-09T23:05:00.000Z",
+      "last_invalid_event_time_utc": "2024-10-10T00:59:57.362Z",
+      "first_post_quarantine_event_time_utc": "2024-10-10T01:00:00.055Z",
+      "invalid_unique_row_count": 5536,
+      "expected_report_findings": [
+        {
+          "code": "CROSSED_QUOTE",
+          "severity": "BLOCK",
+          "count": 3464
+        },
+        {
+          "code": "NON_POSITIVE_VALUE",
+          "severity": "BLOCK",
+          "count": 3901
+        },
+        {
+          "code": "UNKNOWN_VERSION",
+          "severity": "WARN",
+          "count": 1
+        }
+      ],
+      "observations": [
+        {
+          "batch_run_id": "a050ef31-1133-4afe-b833-aecfc0cb6a1a",
+          "kind": "FULL_BATCH",
+          "callback_count": 395309,
+          "ticks_sha256": "82334fe6ca840a231d25595524105bd67d211d46a3d6015d919072d5778024d2",
+          "csv_sha256": "57bab9622d4e4d642018583a528341454a4aec6af78d441a16702cb7e7f9fe20",
+          "evidence_container_sha256": "3412be2b3e1a75133fb7b2e32678efc01c51d588aa3b82eabe4fd95d059ff21e",
+          "validation_report_sha256": "36484bf4165ff635434ebbac5d0c807d1dc3c14b608a71391d9768d7fcd45975"
+        },
+        {
+          "batch_run_id": "945c169e-c5ea-4b8a-9fed-6cab80d3c2e5",
+          "kind": "TARGETED_REPEAT",
+          "callback_count": 395309,
+          "ticks_sha256": "82334fe6ca840a231d25595524105bd67d211d46a3d6015d919072d5778024d2",
+          "csv_sha256": "57bab9622d4e4d642018583a528341454a4aec6af78d441a16702cb7e7f9fe20",
+          "evidence_container_sha256": "6c9f462089387ecd9b5a55c020963a7bbdccfbab38183d3507ba8e8be3c1d1b0"
+        },
+        {
+          "batch_run_id": "3072eef4-742f-41b0-96cb-b6a0db9e3cbf",
+          "kind": "TARGETED_REPEAT_AFTER_CACHE_PURGE",
+          "callback_count": 395309,
+          "ticks_sha256": "82334fe6ca840a231d25595524105bd67d211d46a3d6015d919072d5778024d2",
+          "csv_sha256": "57bab9622d4e4d642018583a528341454a4aec6af78d441a16702cb7e7f9fe20",
+          "evidence_container_sha256": "158ffdf5dfcaaa4188294fa96fc0d3b6b926e4a4b2cf7e4104ec35d810126409",
+          "cache_purge_evidence_sha256": "257c3f92cab9298c5820cc5a4f91ab65fff254b113c0fe6ecdc9349bc89e18fa"
+        }
+      ],
+      "raw_evidence_action": "PRESERVE_UNCHANGED",
+      "derived_data_action": "EXCLUDE_HALF_OPEN_INTERVAL",
+      "rationale": "Three independent official JForex acquisitions, including one after cache purge, produced byte-identical payloads. The bounded interval contains exactly all 5,536 invalid rows. Raw evidence remains failed and immutable."
+    }
+  ]
+}

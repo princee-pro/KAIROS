@@ -32,6 +32,8 @@ This repository currently contains:
 - synthetic walk-forward verification that correctly blocks promotion and reports losing folds;
 - official-JForex acquisition contracts with immutable gzip partitions, exact boundary checks,
   repeated-batch revision comparison, and private source-evidence hashes;
+- fingerprint-bound adjudication for one independently reproduced historical-source anomaly,
+  without weakening or rewriting the failed raw evidence;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -140,6 +142,24 @@ uv run python scripts/validate_dataset.py \
 A zero exit code and `"passed": true` mean the configured data-quality checks passed. This does not
 mean a strategy or model is profitable.
 
+## Adjudicate the registered Dukascopy source anomaly
+
+The raw large-batch validator must be run first and is expected to remain failed for the registered
+2024-10-09/10 quote anomaly. From the repository root, use the private unchanged batch and frozen
+report paths:
+
+```powershell
+uv run python scripts/adjudicate_dukascopy_batch.py `
+  "D:\KAIROS_PRIVATE\raw\eur_usd\dukascopy\jforex-partitioned\20150105_20260105_p7d\a050ef31-1133-4afe-b833-aecfc0cb6a1a" `
+  "D:\KAIROS_PRIVATE\validation\large-run-1-a050ef31-1133-4afe-b833-aecfc0cb6a1a\validation-report.json" `
+  --output "D:\KAIROS_PRIVATE\validation\large-run-1-a050ef31-1133-4afe-b833-aecfc0cb6a1a\quarantine-adjudication-report.json"
+```
+
+Exit code zero and `"adjudication_passed": true` authorize only creation of a separately manifested
+derived dataset that excludes the exact registered half-open interval. They do not make the raw
+batch pass, authorize performance research, or establish an edge. The output is create-once and is
+never overwritten.
+
 ## Run the cost-aware golden scenario
 
 ```bash
@@ -212,19 +232,22 @@ modeled sensitivity policy in
 as observed live latency. The scalable official-JForex acquisition path is now implemented under
 [`ADR-0008`](docs/adr/0008-partitioned-jforex-acquisition.md): fixed UTC partitions, immutable gzip
 callbacks, frozen manifests, exact boundary reconciliation, repeated-batch revision comparison, and
-private evidence hashing. No multi-year data have been downloaded. The partitioned source has
-compiled in JForex demo. Two independent one-week runtime batches passed, their compressed
-partitions were byte-identical, and their decompressed bytes matched both earlier pilots. Two
-independent two-partition boundary-smoke batches also passed: both partitions were byte-identical,
-all 963,951 keyed rows were unchanged, and the adjacent boundary was clean in each run. On
-2026-07-29 the user approved the 574-week range and 52-week sealed holdout, confirmed 931.47 GB free
-on dedicated `E:`, and supplied a complete permission PDF. The three-document private evidence
-manifest validates with zero findings. The Java exporter remains unchanged. The read-only route
-preflight then found that `E:` is exFAT, which fails the authoritative-store gate because exFAT
-lacks metadata journaling and a change log. No write occurred. Before the first large run, the
-[`external-drive route`](docs/data-sources/dukascopy-jforex-storage-routing-2026-07-29.md) must pass
-its physical-disk/emptiness preflight, separately authorized native NTFS preparation, junction byte
-probe, and routed default-week smoke. Performance research remains blocked. Checkpoint 0.5 remains
-locked; neither synthetic fixtures nor the pilot smoke establishes an edge. The approved interval,
-capacity, evidence, and holdout roles are recorded in the
+private evidence hashing. The external-drive and clean-host gates passed: the dedicated Seagate
+volume is native NTFS, the narrow JForex junction passed its byte probe, and the routed one-week
+smoke passed. The unchanged exporter then completed the first 574-partition acquisition with
+304,218,623 callbacks and all 573 boundaries checked.
+
+Strict raw validation found one bounded malformed-quote interval in
+`p00509_20241007_20241014`. Two targeted official-JForex repeats—including one after the local
+cache was deleted—reproduced byte-identical compressed and decompressed payloads. The raw batch
+therefore remains failed and immutable, while
+[`ADR-0009`](docs/adr/0009-fingerprint-bound-source-anomaly-quarantine.md) permits only an exact,
+registry-bound exclusion in a new derived dataset. See the
+[`first large-run validation`](docs/data-sources/dukascopy-jforex-large-run-1-validation-2026-07-31.md).
+
+Performance research remains blocked until local adjudication passes, derived lineage is frozen,
+a second complete acquisition is independently validated and compared, and regime coverage is
+reviewed. The 52-week final holdout remains sealed. Checkpoint 0.5 remains locked; data acquisition
+and reproducibility do not establish a trading edge. The approved interval, capacity, evidence,
+and holdout roles are recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

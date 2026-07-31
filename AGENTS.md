@@ -23,17 +23,16 @@ without valid out-of-sample evidence.
   byte-identical partitions and payload bytes identical to both earlier pilots. Two independent
   two-partition boundary-smoke batches passed with byte-identical partitions, 963,951 unchanged
   keyed rows, and one clean adjacent boundary per batch. On 2026-07-29 the user approved the exact
-  574-week range and sealed holdout, confirmed 931.47 GB free on dedicated `E:`, and supplied a
-  complete permission PDF. The three-document private evidence manifest validates with zero
-  findings. The read-only route preflight found that `E:` is exFAT, so direct routing was rejected
-  before any write. The physical-disk safety checks subsequently passed. The bounded inventory
-  then identified an unsigned `USB-Explorer.exe` and a directory containing a byte-identical copy;
-  their exact SHA-256 has a public malicious-behavior report. No ordinary personal or work data was
-  inventoried, so the entries are safe-discard candidates. Formatting remains blocked until the
-  known host-persistence indicators are checked and the user separately gives explicit erasure
-  approval for the re-resolved external volume.
-  No multi-year batch has been acquired. Performance research remains blocked until multi-year
-  history is acquired and validated.
+  574-week range and sealed holdout. After a clean Windows reinstall, the dedicated Seagate disk
+  was explicitly authorized, formatted as native NTFS, verified healthy, and routed through a
+  narrow junction. The routed byte probe and one-week smoke passed. The first 574-partition batch
+  then completed with 304,218,623 callbacks and 573 checked boundaries. Strict raw validation
+  failed only on a bounded quote anomaly in `p00509_20241007_20241014`: 5,536 unique invalid rows
+  in `[2024-10-09T23:05:00.000Z, 2024-10-10T01:00:00.055Z)`. Two targeted repeats—including one
+  after deleting the JForex local cache—reproduced byte-identical compressed and decompressed
+  payloads. ADR-0009 permits only an exact fingerprint-bound derived exclusion; the raw batch
+  remains failed and immutable. Performance research remains blocked on adjudication, derived
+  lineage, a second complete batch/revision comparison, and regime coverage.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -67,20 +66,12 @@ npm run build
 
 ## Next approved work package
 
-Preserve the validated pilot and the partitioned official-JForex design in ADR-0008. The exact
-range, storage budget, regime-coverage target, sealed final-holdout boundary, target capacity, and
-private evidence are approved. Keep the Java exporter unchanged. The first route preflight found
-the dedicated `E:` volume is exFAT. Reject direct acquisition, a junction to exFAT, an NTFS VHDX on
-exFAT, and third-party in-place conversion. The physical-disk safety sub-gate passes. The bounded
-inventory identified a known malicious `USB-Explorer.exe` payload and an identical nested copy;
-do not open, execute, move, rename, or manually delete them. Complete only the documented read-only
-host-exposure indicator check. A destructive NTFS format requires a clean reviewed result and
-separate explicit approval for the exact re-resolved external volume. Only after a native NTFS
-target passes may KAIROS install the narrow reversible junction, pass its byte probe, and run one
-routed default-week JForex smoke. Then issue a separate exact first-run card. Preserve
-the passed compile, two byte-identical one-week runtime batches, and two byte-identical
-two-partition boundary batches. Validate every large partition and boundary and compare every
-repeated partition before derived records are permitted under ADR-0007. Do not fit or tune a
-strategy on the pilot, use the website CSV sample, access unofficial `.bi5` files, implement
-Checkpoint 0.5 services, open the final holdout, or promote a model without a separate reviewed
-decision.
+Preserve the first full batch, failed raw validation report, three anomaly observations, storage
+route, and unchanged Java exporter. Run the ADR-0009 adjudicator against the private full batch and
+freeze its result. Only if it passes may a new derived dataset exclude the exact registered
+half-open interval with complete manifests and lineage. Then perform the separately controlled
+second 574-partition acquisition, validate it independently, apply the same adjudicator only if
+the exact fingerprint recurs, and compare every partition before research use. Keep the final
+holdout sealed. Do not weaken raw validation, edit or delete raw evidence, impute the bad interval,
+fit or tune a strategy on unadjudicated data, implement Checkpoint 0.5 services, open the final
+holdout, or promote a model without a separate reviewed decision.

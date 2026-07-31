@@ -45,13 +45,13 @@
   batch passed on 2026-07-22, including byte identity with the earlier pilots. The second independent
   one-week batch and its revision comparison also pass with byte-identical partitions. Two
   independent controlled two-partition smokes pass with byte-identical partitions, 963,951 unchanged
-  keyed rows, and one clean adjacent boundary per batch. No multi-year acquisition has started. The
-  exact range, regime roles, 52-week sealed holdout, private source evidence, and 931.47 GB
-  dedicated `E:` capacity were approved on 2026-07-29. The Java exporter remains unchanged. The
-  read-only route preflight found `E:` is exFAT, so direct routing is rejected. A native NTFS target,
-  reversible junction, byte probe, and routed default-week smoke must pass before a separate first
-  multi-year run card is issued. Formatting remains blocked on disk/emptiness checks and explicit
-  destructive-action approval.
+  keyed rows, and one clean adjacent boundary per batch. The clean-host, native-NTFS storage,
+  junction, byte-probe, and routed-smoke gates subsequently passed. The first 574-partition
+  acquisition completed with 304,218,623 callbacks and all 573 boundaries checked. Raw validation
+  failed on exactly one bounded malformed-quote interval. Two targeted repeats, including one after
+  a JForex cache purge, reproduced the partition byte-for-byte. ADR-0009 keeps raw validation failed
+  while allowing only an exact fingerprint-bound derived exclusion. Local adjudication, derived
+  lineage, a second complete acquisition/revision comparison, and regime coverage remain blocked.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

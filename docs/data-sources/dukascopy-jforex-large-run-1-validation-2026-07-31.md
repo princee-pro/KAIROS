@@ -1,0 +1,82 @@
+# Dukascopy JForex large acquisition 1 validation
+
+## Decision
+
+**The first full acquisition is complete and immutable, but its raw quality gate remains failed.**
+The failure is localized to one reproducible provider interval. Three independent observations,
+including one after deletion of the JForex local cache, support a narrowly fingerprinted derived
+quarantine under [ADR-0009](../adr/0009-fingerprint-bound-source-anomaly-quarantine.md).
+
+Do not delete, edit, rename, or overwrite the first batch. Do not start performance research or
+open the sealed holdout. The next gate is local execution of the checked-in adjudicator against the
+unchanged full batch and its frozen validation report. A passing adjudication authorizes only the
+derived exclusion; it does not change the raw failure.
+
+## Full acquisition evidence
+
+| Field | Result |
+| --- | --- |
+| Batch UUID | `a050ef31-1133-4afe-b833-aecfc0cb6a1a` |
+| Interval | `[2015-01-05T00:00:00.000Z, 2026-01-05T00:00:00.000Z)` |
+| Plan contract SHA-256 | `3c9bc52145942fcbb6d3d60679a9cf3d12c3812a251682abd1a92ddc5b7a8478` |
+| Partitions loaded / expected | 574 / 574 |
+| Adjacent boundaries checked | 573 |
+| Callback count | 304,218,623 |
+| Raw validation | Fail |
+| Crossed quotes | 3,464 |
+| Non-positive values | 3,901 |
+| Version warning | 1 (`jforex_version=unknown`) |
+| Validation-report SHA-256 | `36484bf4165ff635434ebbac5d0c807d1dc3c14b608a71391d9768d7fcd45975` |
+
+## Localized anomaly
+
+| Field | Frozen value |
+| --- | --- |
+| Partition | `p00509_20241007_20241014` |
+| Partition callbacks | 395,309 |
+| Gzip bytes | 6,284,026 |
+| Gzip SHA-256 | `82334fe6ca840a231d25595524105bd67d211d46a3d6015d919072d5778024d2` |
+| Decompressed CSV SHA-256 | `57bab9622d4e4d642018583a528341454a4aec6af78d441a16702cb7e7f9fe20` |
+| Unique invalid rows | 5,536 |
+| Both crossed and non-positive | 1,829 |
+| First invalid event | `2024-10-09T23:05:00.000Z` |
+| Last invalid event | `2024-10-10T00:59:57.362Z` |
+| First valid event after interval | `2024-10-10T01:00:00.055Z` |
+| Approved half-open exclusion | `[2024-10-09T23:05:00.000Z, 2024-10-10T01:00:00.055Z)` |
+
+Every one of the 5,536 rows in the interval is invalid under the raw quote contract. There are no
+valid-looking rows inside it and no invalid rows outside it in the partition.
+
+## Independent reproduction
+
+| Observation | Run UUID | Cache state | Evidence ZIP SHA-256 | Tick result |
+| --- | --- | --- | --- | --- |
+| Full acquisition | `a050ef31-1133-4afe-b833-aecfc0cb6a1a` | Existing runtime | `3412be2b3e1a75133fb7b2e32678efc01c51d588aa3b82eabe4fd95d059ff21e` | Byte-identical |
+| Targeted repeat | `945c169e-c5ea-4b8a-9fed-6cab80d3c2e5` | Existing cache | `6c9f462089387ecd9b5a55c020963a7bbdccfbab38183d3507ba8e8be3c1d1b0` | Byte-identical |
+| Targeted repeat | `3072eef4-742f-41b0-96cb-b6a0db9e3cbf` | Cache deleted first | `158ffdf5dfcaaa4188294fa96fc0d3b6b926e4a4b2cf7e4104ec35d810126409` | Byte-identical |
+
+The cache-purge screenshot SHA-256 is
+`257c3f92cab9298c5820cc5a4f91ab65fff254b113c0fe6ecdc9349bc89e18fa`. The screenshot and all raw
+ZIPs remain private and outside Git.
+
+## What this proves—and what it does not
+
+The evidence supports classifying the interval as a reproducible Dukascopy historical-source
+anomaly. It does not prove what happened in the live market, validate the malformed quotes, or
+establish profitability. Raw validation remains failed by design.
+
+The reviewed exception lives in `policies/dukascopy-known-anomalies.v1.json`; its canonical
+registry-contract SHA-256 is
+`759d2ec87d08ac9fc397eed433269365df88b853ba216c0e3a87d30be72dbd7f`. The adjudicator
+re-streams the partition and rejects the exception if any frozen fingerprint, report finding,
+count, boundary, or row-classification condition differs.
+
+## Remaining gates
+
+1. Run the adjudicator locally and freeze its report.
+2. Build a derived dataset that excludes only the approved interval and records complete lineage.
+3. Perform a second independent 574-partition acquisition.
+4. Validate the second batch, adjudicate only if it reproduces the exact fingerprint, and compare
+   all partitions row-by-row/byte-by-byte.
+5. Review regime coverage with the exclusion visible as missing coverage.
+6. Keep the 52-week final holdout sealed until the separately approved final evaluation.

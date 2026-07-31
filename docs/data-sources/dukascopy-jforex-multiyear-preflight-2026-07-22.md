@@ -2,13 +2,13 @@
 
 ## Decision state
 
-**Range, holdout, capacity, and private evidence approved; no multi-year download authorized yet.**
-The repeated one-week and two-partition runtime gates pass. On 2026-07-29 the user approved the
-exact range and chronological roles, supplied a complete permission PDF, and confirmed 931.47 GB
-free on a dedicated external `E:` drive. The first route preflight found `E:` is exFAT. A native
-NTFS target, reversible storage route, and one-week route smoke must still pass before the first
-large JForex run card is issued. The physical-disk safety and safe-discard sub-gates pass; a
-read-only known host-persistence indicator check and explicit format approval remain blocked.
+**The first multi-year acquisition is complete; raw validation failed on one independently
+reproduced source anomaly.** The clean-host, native-NTFS storage, reversible route, routed smoke,
+range, holdout, capacity, and private-evidence gates passed before launch. The unchanged exporter
+completed 574 partitions and 304,218,623 callbacks. Two targeted repeats—including one after a
+JForex cache purge—reproduced the affected partition byte-for-byte. ADR-0009 now permits only a
+fingerprint-bound derived exclusion after local adjudication. A second full acquisition remains
+blocked until that adjudication and its evidence are frozen.
 
 This is an acquisition and evidence plan, not a claim that EUR/USD is predictable or profitable.
 The final holdout remains unopened, and no pilot data may be used to fit, tune, rank, or promote a
@@ -25,7 +25,7 @@ strategy.
 | Partition count | 574 |
 | Expected independent acquisitions | 2, with different UUIDs |
 | Locked semantic plan hash | `3c9bc52145942fcbb6d3d60679a9cf3d12c3812a251682abd1a92ddc5b7a8478` |
-| Authorization | Range locked; first large run blocked on the external-drive route smoke |
+| Authorization | First run complete; second run blocked on ADR-0009 adjudication |
 
 The checked-in planner accepts this interval and produces exactly adjacent Monday-to-Monday
 partitions. The first partition is `p00000_20150105_20150112`; the final partition is
@@ -73,8 +73,8 @@ The user's storage evidence reports:
 
 | Drive | Used | Free | Decision |
 | --- | ---: | ---: | --- |
-| `C:` | 206.77 GB | 11.70 GB | Prohibited for either large acquisition |
-| `E:` | 0.02 GB | 931.47 GB | Capacity pass; filesystem gate fails because the volume is exFAT |
+| `C:` | Historical pre-reinstall observation | Historical pre-reinstall observation | Prohibited as the authoritative large-acquisition target |
+| Dedicated Seagate volume | 0.13 GB after NTFS preparation | 931.38 GB before acquisition | Native NTFS route passed; authoritative private target |
 
 The private storage-evidence screenshot has SHA-256
 `a2b91d6fe68a345075ee7e1ae7c10e882b9a6db90f9e779efa4c5ee4906951ba`. The screenshot remains
@@ -110,8 +110,10 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 | Private source evidence | Pass | Three non-empty documents frozen; manifest validates with zero findings |
 | Target-drive capacity | Pass | `E:` has 931.47 GB free; `C:` is explicitly prohibited |
 | Range and role review | Pass | User accepted the exact interval and three chronological roles |
-| External-drive route | Blocked | Physical safety and safe-discard pass; host-indicator check, explicit NTFS preparation approval, junction probe, and routed smoke remain |
-| Large-run authorization | Blocked | Route smoke passes and a separate exact first-run card is issued |
+| External-drive route | Pass | Clean host, native NTFS, junction probe, and routed smoke passed |
+| First large acquisition | Complete; raw fail | 574 partitions and all boundaries present; one bounded source anomaly found |
+| Source-anomaly adjudication | Pending local run | Exact ADR-0009 registry, fingerprints, counts, and interval all match |
+| Second large acquisition | Blocked | Adjudication evidence frozen and a separate second-run card issued |
 
 ## Holdout quarantine rules
 
@@ -126,15 +128,8 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 
 ## Exact next external handoff
 
-Do not run JForex. Keep JForex closed and perform only Stage 0B.2 in the
-[external-drive routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). Stage 0B.1 found an
-unsigned `USB-Explorer.exe` and an identical nested payload whose SHA-256 exactly matches a public
-malicious-behavior report. The inventory script read metadata and hashes; it did not execute either
-payload. Run only the bounded read-only Windows host-indicator block and answer whether the
-executable was ever intentionally opened or run.
-
-Return the complete titled output. Do not open or execute either item. Do not format, convert,
-repartition, initialize, label, delete, move, rename, or write to `E:`. Do not create a directory
-or junction, move pilot data, or start JForex. A clean indicator result still does not authorize
-formatting; explicit erasure approval is separately required. The 574-partition acquisition
-remains unauthorized.
+Keep JForex closed. Preserve the first full batch and all three targeted evidence packages
+unchanged. Pull the reviewed ADR-0009 adjudicator, run it against the private full batch and frozen
+validation report, and retain the create-once adjudication report on the NTFS evidence volume.
+Do not start the second 574-partition acquisition yet. Do not edit raw rows, weaken the validator,
+impute the anomaly, inspect holdout performance, or treat adjudication as evidence of profitability.

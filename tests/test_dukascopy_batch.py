@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import csv
 import gzip
+import hashlib
 import io
 import json
 from collections.abc import Iterable, Mapping
@@ -32,6 +34,14 @@ from kairos.data.dukascopy_batch import (
     write_dukascopy_acquisition_plan,
 )
 from kairos.data.dukascopy_jforex import DukascopyPilotRevisionStatus
+from kairos.data.dukascopy_quarantine import (
+    DukascopyAnomalyObservationKind,
+    DukascopyAnomalyObservationV1,
+    DukascopyBatchQuarantineReportV1,
+    DukascopyKnownAnomalyRegistryV1,
+    DukascopyQuarantineInputError,
+    adjudicate_dukascopy_batch_quarantine,
+)
 from kairos.data.manifest import sha256_file
 
 HEADER = (
@@ -233,6 +243,124 @@ def _refresh_partition_summary(batch_dir: Path, partition_index: int) -> None:
     )
     batch["total_callback_count"] = sum(part["callback_count"] for part in batch["partitions"])
     batch_path.write_text(json.dumps(batch, indent=2) + "\n", encoding="utf-8")
+
+
+def _anomaly_rows(partition: DukascopyPartitionPlanV1) -> tuple[dict[str, str], ...]:
+    result = []
+    values = (
+        ("1.1000", "1.1001", "0", "1"),
+        ("1.1002", "1.1001", "1", "1"),
+        ("1.1000", "1.1001", "1", "1"),
+    )
+    for sequence, (bid, ask, bid_volume, ask_volume) in enumerate(values, start=1):
+        event_time = partition.requested_from_utc + timedelta(seconds=sequence)
+        result.append(
+            {
+                "callback_sequence": str(sequence),
+                "event_time_epoch_ms": str(_epoch_ms(event_time)),
+                "event_time_utc": _utc_text(event_time),
+                "instrument": "EUR/USD",
+                "bid": bid,
+                "ask": ask,
+                "bid_volume": bid_volume,
+                "ask_volume": ask_volume,
+            }
+        )
+    return tuple(result)
+
+
+def _write_anomaly_fixture(
+    tmp_path: Path,
+    *,
+    policy_changes: Mapping[str, object] | None = None,
+) -> tuple[Path, Path, Path]:
+    plan = build_dukascopy_acquisition_plan(START, END)
+    batch_dir = _write_batch(
+        tmp_path,
+        name="anomaly",
+        batch_run_id="32000000-0000-0000-0000-000000000001",
+        plan=plan,
+        rows_by_partition={0: _anomaly_rows(plan.partitions[0])},
+    )
+    report = validate_dukascopy_batch(batch_dir)
+    assert not report.batch_passed
+    report_path = tmp_path / "validation-report.json"
+    _write_json(report_path, report)
+    batch = DukascopyBatchManifestV1.model_validate_json(
+        (batch_dir / "batch-manifest.json").read_text(encoding="utf-8")
+    )
+    summary = batch.partitions[0]
+    ticks = batch_dir / summary.ticks_path
+    ticks_bytes = ticks.read_bytes()
+    event_times = tuple(
+        plan.partitions[0].requested_from_utc + timedelta(seconds=value) for value in (1, 2, 3)
+    )
+    entry: dict[str, object] = {
+        "anomaly_id": "dukascopy-eurusd-20241009-source-quote-anomaly",
+        "approved_plan_contract_sha256": plan.plan_contract_sha256,
+        "partition_id": plan.partitions[0].partition_id,
+        "partition_requested_from_utc": plan.partitions[0].requested_from_utc,
+        "partition_requested_to_exclusive_utc": (plan.partitions[0].requested_to_exclusive_utc),
+        "partition_ticks_size_bytes": len(ticks_bytes),
+        "partition_ticks_sha256": hashlib.sha256(ticks_bytes).hexdigest(),
+        "partition_csv_sha256": hashlib.sha256(gzip.decompress(ticks_bytes)).hexdigest(),
+        "partition_callback_count": 3,
+        "quarantine_from_utc": event_times[0],
+        "quarantine_to_exclusive_utc": event_times[2],
+        "first_invalid_event_time_utc": event_times[0],
+        "last_invalid_event_time_utc": event_times[1],
+        "first_post_quarantine_event_time_utc": event_times[2],
+        "invalid_unique_row_count": 2,
+        "expected_report_findings": (
+            {
+                "code": "CROSSED_QUOTE",
+                "severity": "BLOCK",
+                "count": 1,
+            },
+            {
+                "code": "NON_POSITIVE_VALUE",
+                "severity": "BLOCK",
+                "count": 1,
+            },
+        ),
+        "observations": (
+            {
+                "batch_run_id": "32000000-0000-0000-0000-000000000001",
+                "kind": "FULL_BATCH",
+                "callback_count": 3,
+                "ticks_sha256": hashlib.sha256(ticks_bytes).hexdigest(),
+                "csv_sha256": hashlib.sha256(gzip.decompress(ticks_bytes)).hexdigest(),
+                "evidence_container_sha256": "1" * 64,
+                "validation_report_sha256": sha256_file(report_path),
+            },
+            {
+                "batch_run_id": "32000000-0000-0000-0000-000000000002",
+                "kind": "TARGETED_REPEAT",
+                "callback_count": 3,
+                "ticks_sha256": hashlib.sha256(ticks_bytes).hexdigest(),
+                "csv_sha256": hashlib.sha256(gzip.decompress(ticks_bytes)).hexdigest(),
+                "evidence_container_sha256": "2" * 64,
+            },
+            {
+                "batch_run_id": "32000000-0000-0000-0000-000000000003",
+                "kind": "TARGETED_REPEAT_AFTER_CACHE_PURGE",
+                "callback_count": 3,
+                "ticks_sha256": hashlib.sha256(ticks_bytes).hexdigest(),
+                "csv_sha256": hashlib.sha256(gzip.decompress(ticks_bytes)).hexdigest(),
+                "evidence_container_sha256": "3" * 64,
+                "cache_purge_evidence_sha256": "4" * 64,
+            },
+        ),
+        "rationale": "Three exact observations reproduce a bounded provider anomaly.",
+    }
+    entry.update(policy_changes or {})
+    registry = DukascopyKnownAnomalyRegistryV1(
+        reviewed_at_utc=datetime(2026, 7, 31, tzinfo=UTC),
+        entries=(entry,),
+    )
+    registry_path = tmp_path / "registry.json"
+    _write_json(registry_path, registry)
+    return batch_dir, report_path, registry_path
 
 
 def test_plan_is_exact_adjacent_hashed_and_create_once(tmp_path: Path) -> None:
@@ -676,3 +804,250 @@ def test_partitioned_java_exporter_is_historical_only_and_versioned() -> None:
     assert "getEngine(" not in source
     assert "submitOrder(" not in source
     assert "getAccount(" not in source
+
+
+def test_fingerprint_bound_quarantine_authorizes_only_derived_exclusion(
+    tmp_path: Path,
+) -> None:
+    batch_dir, report_path, registry_path = _write_anomaly_fixture(tmp_path)
+
+    report = adjudicate_dukascopy_batch_quarantine(
+        batch_dir,
+        report_path,
+        registry_path,
+    )
+
+    assert report.adjudication_passed
+    assert report.derived_quarantine_authorized
+    assert not report.raw_batch_passed
+    assert not report.performance_research_ready
+    assert report.observation_count == 3
+    assert report.quarantined_row_count == 2
+    assert report.invalid_unique_row_count == 2
+    assert report.remaining_callback_count == 3
+    assert report.findings == ()
+    assert len(report.registry_contract_sha256) == 64
+    assert (
+        DukascopyBatchQuarantineReportV1.model_validate_json(
+            report.model_dump_json(exclude_computed_fields=True)
+        )
+        == report
+    )
+
+
+@pytest.mark.parametrize(
+    ("policy_changes", "expected_message"),
+    [
+        (
+            {
+                "partition_ticks_sha256": "f" * 64,
+                "observations": (
+                    {
+                        "batch_run_id": "32000000-0000-0000-0000-000000000001",
+                        "kind": "FULL_BATCH",
+                        "callback_count": 3,
+                        "ticks_sha256": "f" * 64,
+                        "csv_sha256": "PLACEHOLDER",
+                        "evidence_container_sha256": "1" * 64,
+                    },
+                ),
+            },
+            "tick SHA-256 differs",
+        ),
+    ],
+)
+def test_quarantine_fingerprint_mismatch_fails_closed(
+    tmp_path: Path,
+    policy_changes: Mapping[str, object],
+    expected_message: str,
+) -> None:
+    batch_dir, report_path, registry_path = _write_anomaly_fixture(tmp_path)
+    registry_payload = json.loads(registry_path.read_text(encoding="utf-8"))
+    entry = registry_payload["entries"][0]
+    entry["partition_ticks_sha256"] = policy_changes["partition_ticks_sha256"]
+    for observation in entry["observations"]:
+        observation["ticks_sha256"] = policy_changes["partition_ticks_sha256"]
+    registry_path.write_text(json.dumps(registry_payload, indent=2) + "\n", encoding="utf-8")
+
+    report = adjudicate_dukascopy_batch_quarantine(
+        batch_dir,
+        report_path,
+        registry_path,
+    )
+
+    assert not report.adjudication_passed
+    assert not report.derived_quarantine_authorized
+    assert any(expected_message in item.message for item in report.findings)
+
+
+def test_quarantine_interval_must_equal_complete_invalid_row_set(tmp_path: Path) -> None:
+    partition = build_dukascopy_acquisition_plan(START, END).partitions[0]
+    first = partition.requested_from_utc + timedelta(seconds=1)
+    second = partition.requested_from_utc + timedelta(seconds=2)
+    batch_dir, report_path, registry_path = _write_anomaly_fixture(
+        tmp_path,
+        policy_changes={
+            "quarantine_to_exclusive_utc": second,
+            "last_invalid_event_time_utc": first,
+            "first_post_quarantine_event_time_utc": second,
+            "invalid_unique_row_count": 1,
+        },
+    )
+
+    report = adjudicate_dukascopy_batch_quarantine(
+        batch_dir,
+        report_path,
+        registry_path,
+    )
+
+    assert not report.adjudication_passed
+    assert report.quarantined_row_count == 1
+    assert report.invalid_unique_row_count == 2
+    assert {
+        "unique invalid-row count does not exactly match the policy",
+        "invalid rows exist outside the approved quarantine interval",
+        "last invalid event time differs from the policy",
+    } <= {item.message for item in report.findings}
+
+
+def test_quarantine_report_findings_must_match_exactly(tmp_path: Path) -> None:
+    batch_dir, report_path, registry_path = _write_anomaly_fixture(tmp_path)
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+    payload["findings"].append(
+        {
+            "code": "UNKNOWN_VERSION",
+            "severity": "WARN",
+            "count": 1,
+            "sample_messages": ["jforex_version is unknown"],
+        }
+    )
+    report_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    report = adjudicate_dukascopy_batch_quarantine(
+        batch_dir,
+        report_path,
+        registry_path,
+    )
+
+    assert not report.adjudication_passed
+    assert any("report findings" in item.message for item in report.findings)
+
+
+def test_quarantine_registry_and_observations_reject_weak_evidence(tmp_path: Path) -> None:
+    _, _, registry_path = _write_anomaly_fixture(tmp_path)
+    payload = json.loads(registry_path.read_text(encoding="utf-8"))
+    observation = payload["entries"][0]["observations"][2]
+    observation.pop("cache_purge_evidence_sha256")
+    with pytest.raises(ValidationError, match="cache-purge evidence"):
+        DukascopyKnownAnomalyRegistryV1.model_validate(payload)
+
+    payload = json.loads(registry_path.read_text(encoding="utf-8"))
+    payload["entries"][0]["observations"][0]["cache_purge_evidence_sha256"] = "5" * 64
+    with pytest.raises(ValidationError, match="cache-purge evidence"):
+        DukascopyKnownAnomalyRegistryV1.model_validate(payload)
+
+    with pytest.raises(ValidationError, match="outside the approved scope"):
+        payload["entries"][0]["expected_report_findings"][0] = {
+            "code": "HEADER_MISMATCH",
+            "severity": "BLOCK",
+            "count": 1,
+        }
+        DukascopyKnownAnomalyRegistryV1.model_validate(payload)
+
+
+def test_quarantine_registry_rejects_inconsistent_reproducibility_contract(
+    tmp_path: Path,
+) -> None:
+    _, _, registry_path = _write_anomaly_fixture(tmp_path)
+    baseline = json.loads(registry_path.read_text(encoding="utf-8"))
+
+    mutations = (
+        (
+            "event boundaries",
+            lambda entry: entry.update(
+                {"last_invalid_event_time_utc": entry["quarantine_to_exclusive_utc"]}
+            ),
+        ),
+        (
+            "finding codes",
+            lambda entry: entry["expected_report_findings"][1].update({"code": "CROSSED_QUOTE"}),
+        ),
+        (
+            "lexical order",
+            lambda entry: entry.update(
+                {"expected_report_findings": list(reversed(entry["expected_report_findings"]))}
+            ),
+        ),
+        (
+            "unique invalid rows",
+            lambda entry: entry.update({"invalid_unique_row_count": 3}),
+        ),
+        (
+            "distinct batch run IDs",
+            lambda entry: entry["observations"][1].update(
+                {"batch_run_id": entry["observations"][0]["batch_run_id"]}
+            ),
+        ),
+        (
+            "full-batch observation",
+            lambda entry: entry["observations"][0].update({"kind": "TARGETED_REPEAT"}),
+        ),
+        (
+            "after cache purge",
+            lambda entry: (
+                entry["observations"][2].update({"kind": "TARGETED_REPEAT"}),
+                entry["observations"][2].pop("cache_purge_evidence_sha256"),
+            ),
+        ),
+        (
+            "frozen partition fingerprint",
+            lambda entry: entry["observations"][0].update({"callback_count": 4}),
+        ),
+    )
+    for expected_message, mutate in mutations:
+        payload = copy.deepcopy(baseline)
+        mutate(payload["entries"][0])
+        with pytest.raises(ValidationError, match=expected_message):
+            DukascopyKnownAnomalyRegistryV1.model_validate(payload)
+
+    duplicate_id = copy.deepcopy(baseline)
+    duplicate_id["entries"].append(copy.deepcopy(duplicate_id["entries"][0]))
+    with pytest.raises(ValidationError, match="anomaly IDs"):
+        DukascopyKnownAnomalyRegistryV1.model_validate(duplicate_id)
+
+    duplicate_scope = copy.deepcopy(baseline)
+    second = copy.deepcopy(duplicate_scope["entries"][0])
+    second["anomaly_id"] = "different-anomaly-id"
+    duplicate_scope["entries"].append(second)
+    with pytest.raises(ValidationError, match="plan and partition scopes"):
+        DukascopyKnownAnomalyRegistryV1.model_validate(duplicate_scope)
+
+
+def test_quarantine_invalid_registry_and_unmatched_plan_raise(tmp_path: Path) -> None:
+    batch_dir, report_path, registry_path = _write_anomaly_fixture(tmp_path)
+    registry_path.write_text("not-json", encoding="utf-8")
+    with pytest.raises(DukascopyQuarantineInputError, match="invalid known anomaly registry"):
+        adjudicate_dukascopy_batch_quarantine(batch_dir, report_path, registry_path)
+
+    _, _, registry_path = _write_anomaly_fixture(tmp_path / "other")
+    payload = json.loads(registry_path.read_text(encoding="utf-8"))
+    payload["entries"][0]["approved_plan_contract_sha256"] = "e" * 64
+    registry_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    with pytest.raises(DukascopyQuarantineInputError, match="exactly one entry"):
+        adjudicate_dukascopy_batch_quarantine(batch_dir, report_path, registry_path)
+
+
+def test_anomaly_observation_kind_is_explicit() -> None:
+    assert (
+        DukascopyAnomalyObservationKind.TARGETED_REPEAT_AFTER_CACHE_PURGE.value
+        == "TARGETED_REPEAT_AFTER_CACHE_PURGE"
+    )
+    with pytest.raises(ValidationError, match="cache-purge evidence"):
+        DukascopyAnomalyObservationV1(
+            batch_run_id="32000000-0000-0000-0000-000000000003",
+            kind="TARGETED_REPEAT_AFTER_CACHE_PURGE",
+            callback_count=1,
+            ticks_sha256="1" * 64,
+            csv_sha256="2" * 64,
+            evidence_container_sha256="3" * 64,
+        )
