@@ -35,9 +35,11 @@ without valid out-of-sample evidence.
   exactly 5,536 callbacks in its authorized accounting view, and left 304,213,087 callbacks in the
   full-batch accounting. ADR-0010 implements the next gate as a create-once logical lineage plan:
   469 development partitions and 53 pre-holdout-validation partitions are eligible, while all 52
-  final-holdout partitions remain outside the development lineage. No derived ticks have been
-  materialized. Performance research remains blocked on freezing that lineage locally, a second
-  complete batch/revision comparison, canonical materialization, and regime coverage.
+  final-holdout partitions remain outside the development lineage. The private ADR-0010 plan then
+  passed independent reconciliation with zero entry mismatches, exactly 5,536 quarantined rows,
+  and no holdout leakage. No derived ticks have been materialized. Performance research remains
+  blocked on a second complete batch/revision comparison, canonical materialization, regime
+  coverage, and the sealed-holdout commitment.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -72,11 +74,10 @@ npm run build
 ## Next approved work package
 
 Preserve the first full batch, failed raw validation report, three anomaly observations, passed
-adjudication report, storage route, and unchanged Java exporter. Run the ADR-0010 lineage planner
-once against those frozen private inputs. It must include only partitions 0–521, record exactly one
-5,536-row exclusion, and leave the derived ticks unmaterialized. After that plan is frozen, issue a
-separate controlled card for the second 574-partition acquisition, validate it independently,
-apply the same adjudicator only if the exact fingerprint recurs, and compare every partition before
+adjudication report, frozen lineage plan, storage route, and unchanged Java exporter. Follow the
+second-large-acquisition run card: pass its read-only preflight, then run exactly one new
+574-partition acquisition only after explicit review. Validate the new batch independently, apply
+the same adjudicator only if the exact fingerprint recurs, and compare every partition before
 selecting a canonical source and materializing a derived dataset. Keep the final holdout sealed. Do
 not weaken raw validation, edit or delete raw evidence, impute the bad interval, fit or tune a
 strategy, implement Checkpoint 0.5 services, open the final holdout, or promote a model without a
