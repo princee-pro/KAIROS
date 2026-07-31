@@ -8,7 +8,7 @@ range, holdout, capacity, and private-evidence gates passed before launch. The u
 completed 574 partitions and 304,218,623 callbacks. Two targeted repeats—including one after a
 JForex cache purge—reproduced the affected partition byte-for-byte. ADR-0009 now permits only a
 fingerprint-bound derived exclusion after local adjudication. A second full acquisition remains
-blocked until that adjudication and its evidence are frozen.
+blocked until the passed adjudication and the ADR-0010 logical lineage are frozen.
 
 This is an acquisition and evidence plan, not a claim that EUR/USD is predictable or profitable.
 The final holdout remains unopened, and no pilot data may be used to fit, tune, rank, or promote a
@@ -112,8 +112,9 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 | Range and role review | Pass | User accepted the exact interval and three chronological roles |
 | External-drive route | Pass | Clean host, native NTFS, junction probe, and routed smoke passed |
 | First large acquisition | Complete; raw fail | 574 partitions and all boundaries present; one bounded source anomaly found |
-| Source-anomaly adjudication | Pending local run | Exact ADR-0009 registry, fingerprints, counts, and interval all match |
-| Second large acquisition | Blocked | Adjudication evidence frozen and a separate second-run card issued |
+| Source-anomaly adjudication | Pass | Exact ADR-0009 registry, fingerprints, counts, and interval all matched |
+| Pre-holdout logical lineage | Pending local run | 522 included partitions; exact 5,536-row exclusion; 52 holdout partitions absent |
+| Second large acquisition | Blocked | Lineage evidence frozen and a separate second-run card issued |
 
 ## Holdout quarantine rules
 
@@ -128,8 +129,8 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 
 ## Exact next external handoff
 
-Keep JForex closed. Preserve the first full batch and all three targeted evidence packages
-unchanged. Pull the reviewed ADR-0009 adjudicator, run it against the private full batch and frozen
-validation report, and retain the create-once adjudication report on the NTFS evidence volume.
+Keep JForex closed. Preserve the first full batch, all three targeted evidence packages, and the
+passed adjudication report unchanged. Pull the reviewed ADR-0010 lineage planner, run it once
+against those frozen inputs, and retain the create-once lineage plan on the NTFS evidence volume.
 Do not start the second 574-partition acquisition yet. Do not edit raw rows, weaken the validator,
 impute the anomaly, inspect holdout performance, or treat adjudication as evidence of profitability.

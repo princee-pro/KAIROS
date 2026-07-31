@@ -34,6 +34,8 @@ This repository currently contains:
   repeated-batch revision comparison, and private source-evidence hashes;
 - fingerprint-bound adjudication for one independently reproduced historical-source anomaly,
   without weakening or rewriting the failed raw evidence;
+- create-once logical lineage for the authorized exclusion, with development, pre-holdout, and
+  sealed-holdout roles enforced before any derived tick materialization;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -160,6 +162,24 @@ derived dataset that excludes the exact registered half-open interval. They do n
 batch pass, authorize performance research, or establish an edge. The output is create-once and is
 never overwritten.
 
+## Freeze the pre-holdout derived lineage
+
+After the adjudication report passes, freeze the logical research view before copying or rewriting
+any tick data:
+
+```powershell
+uv run python scripts/plan_dukascopy_derived_dataset.py `
+  "D:\KAIROS_PRIVATE\raw\eur_usd\dukascopy\jforex-partitioned\20150105_20260105_p7d\a050ef31-1133-4afe-b833-aecfc0cb6a1a" `
+  "D:\KAIROS_PRIVATE\validation\large-run-1-a050ef31-1133-4afe-b833-aecfc0cb6a1a\quarantine-adjudication-report.json" `
+  --output "D:\KAIROS_PRIVATE\validation\large-run-1-a050ef31-1133-4afe-b833-aecfc0cb6a1a\derived-lineage-plan.json"
+```
+
+The planner is fail-closed and create-once. It includes 469 development and 53 pre-holdout
+validation partitions, excludes all 52 sealed-holdout partitions, and records the exact 5,536-row
+quarantine. It does not materialize a new tick dataset, open holdout tick files, make the raw batch
+pass, or authorize performance research. See
+[`ADR-0010`](docs/adr/0010-pre-holdout-logical-lineage-freeze.md).
+
 ## Run the cost-aware golden scenario
 
 ```bash
@@ -245,9 +265,11 @@ therefore remains failed and immutable, while
 registry-bound exclusion in a new derived dataset. See the
 [`first large-run validation`](docs/data-sources/dukascopy-jforex-large-run-1-validation-2026-07-31.md).
 
-Performance research remains blocked until local adjudication passes, derived lineage is frozen,
-a second complete acquisition is independently validated and compared, and regime coverage is
-reviewed. The 52-week final holdout remains sealed. Checkpoint 0.5 remains locked; data acquisition
-and reproducibility do not establish a trading edge. The approved interval, capacity, evidence,
-and holdout roles are recorded in the
+The local ADR-0009 adjudication passed: it authorizes an exact 5,536-row derived exclusion while
+leaving the raw batch failed. ADR-0010 now requires a create-once logical lineage plan containing
+only the 522 pre-holdout partitions. Performance research remains blocked until that plan is
+frozen, a second complete acquisition is independently validated and compared, a canonical derived
+dataset is materialized, and regime coverage is reviewed. The 52-week final holdout remains sealed.
+Checkpoint 0.5 remains locked; data acquisition and reproducibility do not establish a trading
+edge. The approved interval, capacity, evidence, and holdout roles are recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

@@ -8,9 +8,9 @@ including one after deletion of the JForex local cache, support a narrowly finge
 quarantine under [ADR-0009](../adr/0009-fingerprint-bound-source-anomaly-quarantine.md).
 
 Do not delete, edit, rename, or overwrite the first batch. Do not start performance research or
-open the sealed holdout. The next gate is local execution of the checked-in adjudicator against the
-unchanged full batch and its frozen validation report. A passing adjudication authorizes only the
-derived exclusion; it does not change the raw failure.
+open the sealed holdout. The checked-in adjudicator passed locally against the unchanged full batch
+and frozen validation report. The next gate is a create-once logical lineage plan; passing it does
+not change the raw failure or create a physical derived dataset.
 
 ## Full acquisition evidence
 
@@ -71,12 +71,28 @@ registry-contract SHA-256 is
 re-streams the partition and rejects the exception if any frozen fingerprint, report finding,
 count, boundary, or row-classification condition differs.
 
+## Adjudication result
+
+| Field | Frozen result |
+| --- | --- |
+| Adjudication | Pass |
+| Raw batch | Remains failed |
+| Derived quarantine | Authorized |
+| Quarantined rows | 5,536 |
+| Full-batch callbacks after accounting exclusion | 304,213,087 |
+| Unresolved findings | 0 |
+| Adjudication-report SHA-256 | `c457280b1dcc370282e5532118d85944c323b5e2d1d1edf66b12ab145efd4785` |
+| Performance research | Blocked |
+
+The report authorizes only the registered transformation. It does not select a canonical
+acquisition, materialize derived ticks, inspect final-holdout performance, or validate an edge.
+
 ## Remaining gates
 
-1. Run the adjudicator locally and freeze its report.
-2. Build a derived dataset that excludes only the approved interval and records complete lineage.
-3. Perform a second independent 574-partition acquisition.
-4. Validate the second batch, adjudicate only if it reproduces the exact fingerprint, and compare
+1. Freeze the ADR-0010 logical lineage plan for partitions 0–521 without materializing ticks.
+2. Perform a second independent 574-partition acquisition.
+3. Validate the second batch, adjudicate only if it reproduces the exact fingerprint, and compare
    all partitions row-by-row/byte-by-byte.
+4. Select a canonical source and materialize a fully hashed derived dataset only after comparison.
 5. Review regime coverage with the exclusion visible as missing coverage.
 6. Keep the 52-week final holdout sealed until the separately approved final evaluation.

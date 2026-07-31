@@ -50,8 +50,11 @@
   acquisition completed with 304,218,623 callbacks and all 573 boundaries checked. Raw validation
   failed on exactly one bounded malformed-quote interval. Two targeted repeats, including one after
   a JForex cache purge, reproduced the partition byte-for-byte. ADR-0009 keeps raw validation failed
-  while allowing only an exact fingerprint-bound derived exclusion. Local adjudication, derived
-  lineage, a second complete acquisition/revision comparison, and regime coverage remain blocked.
+  while allowing only an exact fingerprint-bound derived exclusion. Local adjudication passed and
+  authorizes exclusion of exactly 5,536 callbacks. ADR-0010 adds a create-once, pre-holdout logical
+  lineage gate: 522 partitions are eligible and 52 holdout partitions stay sealed. Physical
+  materialization, a second complete acquisition/revision comparison, and regime coverage remain
+  blocked.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

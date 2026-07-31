@@ -1,24 +1,29 @@
 # Prompt for the next Codex session
 
 Open the existing KAIROS repository. Read `AGENTS.md`, `README.md`, the roadmap, ADR-0007 through
-ADR-0009, and the large-run validation record before changing anything. Preserve the completed
+ADR-0010, and the large-run validation record before changing anything. Preserve the completed
 Foundation 0.4 contracts, replay, simulator, research gates, frontend, and private-data boundary.
 
-The immediate work is source-anomaly adjudication—not strategy development and not Checkpoint 0.5.
+The immediate work is the create-once pre-holdout lineage freeze—not strategy development and not
+Checkpoint 0.5.
 The first approved 574-partition official-JForex acquisition completed with 304,218,623 callbacks
 and all 573 adjacent boundaries checked. Its raw gate correctly failed on one bounded malformed
 quote interval in `p00509_20241007_20241014`. The affected gzip and decompressed CSV were reproduced
-byte-for-byte in two targeted runs, including one after deleting the JForex local cache.
+byte-for-byte in two targeted runs, including one after deleting the JForex local cache. The local
+ADR-0009 adjudicator passed at commit `d58105bbe734087dfbc96a1e06237b1ed0f4733a`, authorizing only
+an exact 5,536-row derived exclusion. Raw validation remains failed.
 
-Use `policies/dukascopy-known-anomalies.v1.json` and
-`scripts/adjudicate_dukascopy_batch.py`. Do not weaken `validate_dukascopy_batch`, edit raw files,
-repair or impute rows, or reinterpret the raw batch as passed. A successful ADR-0009 adjudication
-authorizes only a new derived dataset that excludes the exact registered half-open interval and
-records full hash lineage. Freeze the adjudication report before any second full acquisition.
+Use `scripts/plan_dukascopy_derived_dataset.py` against the frozen batch, passed adjudication report,
+and checked-in anomaly registry. The output must be create-once, include exactly partitions 0–521,
+record the exact exclusion, preserve source hashes, and keep materialization and performance
+research blocked. Do not open or hash final-holdout tick files, weaken raw validation, edit raw
+files, repair or impute rows, or reinterpret the raw batch as passed.
 
-After adjudication and derived-lineage design pass, issue a separate controlled card for the second
-574-partition acquisition. Validate it independently, apply the registry only if every fingerprint
-and count recurs exactly, and compare every partition. Any unregistered difference blocks research.
+After the local lineage plan is frozen and verified, issue a separate controlled card for the
+second 574-partition acquisition. Validate it independently, apply the registry only if every
+fingerprint and count recurs exactly, and compare every partition. Any unregistered difference
+blocks research. Do not physically materialize the derived dataset until canonical-source selection
+has passed that comparison.
 
 Keep all raw ticks, logs, validation reports, permission documents, and local paths private and out
 of Git. Keep the 52-week final holdout sealed; integrity checks may stream it, but no feature,

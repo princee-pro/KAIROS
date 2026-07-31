@@ -31,8 +31,13 @@ without valid out-of-sample evidence.
   in `[2024-10-09T23:05:00.000Z, 2024-10-10T01:00:00.055Z)`. Two targeted repeats—including one
   after deleting the JForex local cache—reproduced byte-identical compressed and decompressed
   payloads. ADR-0009 permits only an exact fingerprint-bound derived exclusion; the raw batch
-  remains failed and immutable. Performance research remains blocked on adjudication, derived
-  lineage, a second complete batch/revision comparison, and regime coverage.
+  remains failed and immutable. The local adjudicator passed against the frozen evidence, removed
+  exactly 5,536 callbacks in its authorized accounting view, and left 304,213,087 callbacks in the
+  full-batch accounting. ADR-0010 implements the next gate as a create-once logical lineage plan:
+  469 development partitions and 53 pre-holdout-validation partitions are eligible, while all 52
+  final-holdout partitions remain outside the development lineage. No derived ticks have been
+  materialized. Performance research remains blocked on freezing that lineage locally, a second
+  complete batch/revision comparison, canonical materialization, and regime coverage.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -66,12 +71,13 @@ npm run build
 
 ## Next approved work package
 
-Preserve the first full batch, failed raw validation report, three anomaly observations, storage
-route, and unchanged Java exporter. Run the ADR-0009 adjudicator against the private full batch and
-freeze its result. Only if it passes may a new derived dataset exclude the exact registered
-half-open interval with complete manifests and lineage. Then perform the separately controlled
-second 574-partition acquisition, validate it independently, apply the same adjudicator only if
-the exact fingerprint recurs, and compare every partition before research use. Keep the final
-holdout sealed. Do not weaken raw validation, edit or delete raw evidence, impute the bad interval,
-fit or tune a strategy on unadjudicated data, implement Checkpoint 0.5 services, open the final
-holdout, or promote a model without a separate reviewed decision.
+Preserve the first full batch, failed raw validation report, three anomaly observations, passed
+adjudication report, storage route, and unchanged Java exporter. Run the ADR-0010 lineage planner
+once against those frozen private inputs. It must include only partitions 0–521, record exactly one
+5,536-row exclusion, and leave the derived ticks unmaterialized. After that plan is frozen, issue a
+separate controlled card for the second 574-partition acquisition, validate it independently,
+apply the same adjudicator only if the exact fingerprint recurs, and compare every partition before
+selecting a canonical source and materializing a derived dataset. Keep the final holdout sealed. Do
+not weaken raw validation, edit or delete raw evidence, impute the bad interval, fit or tune a
+strategy, implement Checkpoint 0.5 services, open the final holdout, or promote a model without a
+separate reviewed decision.

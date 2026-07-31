@@ -274,6 +274,48 @@ def _load_batch_validation_report(path: Path) -> DukascopyBatchReportV1:
         ) from exc
 
 
+def load_dukascopy_quarantine_report(path: Path) -> DukascopyBatchQuarantineReportV1:
+    """Load a frozen adjudication report and verify its serialized computed results."""
+
+    sentinel = object()
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("report root must be a JSON object")
+        serialized_adjudication_passed = payload.pop("adjudication_passed", sentinel)
+        serialized_derived_authorized = payload.pop(
+            "derived_quarantine_authorized",
+            sentinel,
+        )
+        report = DukascopyBatchQuarantineReportV1.model_validate(payload)
+        serialized_results = (
+            (
+                "adjudication_passed",
+                serialized_adjudication_passed,
+                report.adjudication_passed,
+            ),
+            (
+                "derived_quarantine_authorized",
+                serialized_derived_authorized,
+                report.derived_quarantine_authorized,
+            ),
+        )
+        for name, serialized, recomputed in serialized_results:
+            if serialized is sentinel:
+                continue
+            if type(serialized) is not bool:
+                raise ValueError(f"serialized {name} must be a JSON boolean")
+            if serialized != recomputed:
+                raise ValueError(
+                    f"serialized {name} does not match the independently recomputed result"
+                )
+        return report
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise DukascopyQuarantineInputError(
+            f"invalid quarantine adjudication report {path}: {exc}"
+        ) from exc
+
+
 def _parse_event_time(value: str) -> datetime:
     if len(value) != 24 or not value.endswith("Z") or value[19] != ".":
         raise ValueError("event time is not canonical millisecond UTC")
