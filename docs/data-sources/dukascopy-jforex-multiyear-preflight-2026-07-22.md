@@ -6,9 +6,10 @@
 reproduced source anomaly.** The clean-host, native-NTFS storage, reversible route, routed smoke,
 range, holdout, capacity, and private-evidence gates passed before launch. The unchanged exporter
 completed 574 partitions and 304,218,623 callbacks. Two targeted repeats—including one after a
-JForex cache purge—reproduced the affected partition byte-for-byte. ADR-0009 now permits only a
-fingerprint-bound derived exclusion after local adjudication. A second full acquisition remains
-blocked until the passed adjudication and the ADR-0010 logical lineage are frozen.
+JForex cache purge—reproduced the affected partition byte-for-byte. ADR-0009 permits only a
+fingerprint-bound derived exclusion after local adjudication. The passed adjudication and ADR-0010
+logical lineage are now frozen. A second full acquisition remains blocked only until the separate
+read-only run preflight is reviewed.
 
 This is an acquisition and evidence plan, not a claim that EUR/USD is predictable or profitable.
 The final holdout remains unopened, and no pilot data may be used to fit, tune, rank, or promote a
@@ -25,7 +26,7 @@ strategy.
 | Partition count | 574 |
 | Expected independent acquisitions | 2, with different UUIDs |
 | Locked semantic plan hash | `3c9bc52145942fcbb6d3d60679a9cf3d12c3812a251682abd1a92ddc5b7a8478` |
-| Authorization | First run complete; second run blocked on ADR-0009 adjudication |
+| Authorization | First run complete; Stage 7A preflight required before second run |
 
 The checked-in planner accepts this interval and produces exactly adjacent Monday-to-Monday
 partitions. The first partition is `p00000_20150105_20150112`; the final partition is
@@ -113,8 +114,8 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 | External-drive route | Pass | Clean host, native NTFS, junction probe, and routed smoke passed |
 | First large acquisition | Complete; raw fail | 574 partitions and all boundaries present; one bounded source anomaly found |
 | Source-anomaly adjudication | Pass | Exact ADR-0009 registry, fingerprints, counts, and interval all matched |
-| Pre-holdout logical lineage | Pending local run | 522 included partitions; exact 5,536-row exclusion; 52 holdout partitions absent |
-| Second large acquisition | Blocked | Lineage evidence frozen and a separate second-run card issued |
+| Pre-holdout logical lineage | Pass | 522 included partitions; exact 5,536-row exclusion; 52 holdout partitions absent |
+| Second large acquisition | Preflight pending | Stage 7A passes and receives explicit run authorization |
 
 ## Holdout quarantine rules
 
@@ -129,8 +130,10 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 
 ## Exact next external handoff
 
-Keep JForex closed. Preserve the first full batch, all three targeted evidence packages, and the
-passed adjudication report unchanged. Pull the reviewed ADR-0010 lineage planner, run it once
-against those frozen inputs, and retain the create-once lineage plan on the NTFS evidence volume.
-Do not start the second 574-partition acquisition yet. Do not edit raw rows, weaken the validator,
-impute the anomaly, inspect holdout performance, or treat adjudication as evidence of profitability.
+Keep JForex closed. Preserve the first full batch, all three targeted evidence packages, passed
+adjudication report, and frozen lineage plan unchanged. Pull the current branch and run only Stage
+7A from the
+[`second large-acquisition run card`](dukascopy-jforex-second-large-run-card-2026-07-31.md).
+Stop after the read-only output and wait for explicit authorization. Do not edit raw rows, weaken
+the validator, impute the anomaly, inspect holdout performance, or treat adjudication as evidence
+of profitability.
