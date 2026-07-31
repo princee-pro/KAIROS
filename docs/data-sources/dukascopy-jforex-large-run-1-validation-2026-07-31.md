@@ -9,8 +9,9 @@ quarantine under [ADR-0009](../adr/0009-fingerprint-bound-source-anomaly-quarant
 
 Do not delete, edit, rename, or overwrite the first batch. Do not start performance research or
 open the sealed holdout. The checked-in adjudicator passed locally against the unchanged full batch
-and frozen validation report. The next gate is a create-once logical lineage plan; passing it does
-not change the raw failure or create a physical derived dataset.
+and frozen validation report. The create-once logical lineage plan subsequently passed independent
+reconciliation; this does not change the raw failure or create a physical derived dataset. The next
+gate is the controlled second full acquisition and revision comparison.
 
 ## Full acquisition evidence
 
@@ -89,10 +90,11 @@ acquisition, materialize derived ticks, inspect final-holdout performance, or va
 
 ## Remaining gates
 
-1. Freeze the ADR-0010 logical lineage plan for partitions 0–521 without materializing ticks.
-2. Perform a second independent 574-partition acquisition.
-3. Validate the second batch, adjudicate only if it reproduces the exact fingerprint, and compare
+1. Pass the second-acquisition read-only preflight and perform exactly one independent
+   574-partition acquisition.
+2. Validate the second batch, adjudicate only if it reproduces the exact fingerprint, and compare
    all partitions row-by-row/byte-by-byte.
-4. Select a canonical source and materialize a fully hashed derived dataset only after comparison.
-5. Review regime coverage with the exclusion visible as missing coverage.
-6. Keep the 52-week final holdout sealed until the separately approved final evaluation.
+3. Select a canonical source and materialize a fully hashed derived dataset only after comparison.
+4. Review regime coverage with the exclusion visible as missing coverage.
+5. Freeze the sealed-holdout commitment and keep all 52 weeks sealed until the separately approved
+   final evaluation.
