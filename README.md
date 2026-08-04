@@ -265,18 +265,19 @@ therefore remains failed and immutable, while
 registry-bound exclusion in a new derived dataset. See the
 [`first large-run validation`](docs/data-sources/dukascopy-jforex-large-run-1-validation-2026-07-31.md).
 
-The local ADR-0009 adjudication passed: it authorizes an exact 5,536-row derived exclusion while
-leaving the raw batch failed. The private ADR-0010 create-once plan passed independent
-reconciliation: all 522 pre-holdout entries match the frozen source manifests, the exclusion count
-is exact, and all 52 holdout partitions are absent. A second independent 574-partition acquisition
-then reproduced the same 304,218,623 callbacks and exact raw anomaly findings. Its separate
-ADR-0009 adjudication passed against the same immutable registry scope; raw validation remains
-failed for both acquisitions. The next external action is the fail-closed, quarantine-aware
-partition comparison in the
-[`second-run validation and comparison record`](docs/data-sources/dukascopy-jforex-large-run-2-validation-and-comparison-2026-08-04.md).
-Performance research remains blocked until that comparison passes, a canonical derived dataset is
-materialized, regime coverage is reviewed, and the holdout commitment is frozen.
-The 52-week final holdout remains sealed.
+The local ADR-0009 adjudications authorize the same exact 5,536-row derived exclusion while
+leaving both raw batches failed. The ADR-0010 create-once plan passed independent reconciliation:
+all 522 pre-holdout entries match the frozen source manifests, the exclusion count is exact, and all
+52 holdout partitions are absent. The quarantine-aware comparison then passed on 2026-08-04:
+574/574 partitions are byte-identical, with zero revisions, sequence mismatches, or findings. See
+the [`comparison record`](docs/data-sources/dukascopy-jforex-adjudicated-comparison-2026-08-04.md).
+
+Under [`ADR-0011`](docs/adr/0011-byte-identical-canonical-source-selection.md), the first
+acquisition is canonical only because the frozen lineage already references it; the second remains
+immutable byte-identical corroborating evidence. The next external action is the create-once
+canonical-source decision. Performance research remains blocked until a canonical derived dataset
+is materialized and independently validated, regime coverage is reviewed, and the holdout
+commitment is frozen. The 52-week final holdout remains sealed.
 Checkpoint 0.5 remains locked; data acquisition and reproducibility do not establish a trading
 edge. The approved interval, capacity, evidence, and holdout roles are recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).
