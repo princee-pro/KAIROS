@@ -1,35 +1,28 @@
 # Prompt for the next Codex session
 
 Open the existing KAIROS repository. Read `AGENTS.md`, `README.md`, the roadmap, ADR-0007 through
-ADR-0010, and the large-run validation record before changing anything. Preserve the completed
+ADR-0010, and both large-run validation records before changing anything. Preserve the completed
 Foundation 0.4 contracts, replay, simulator, research gates, frontend, and private-data boundary.
 
-The immediate work is the controlled second full acquisition—not strategy development and not
-Checkpoint 0.5.
-The first approved 574-partition official-JForex acquisition completed with 304,218,623 callbacks
-and all 573 adjacent boundaries checked. Its raw gate correctly failed on one bounded malformed
-quote interval in `p00509_20241007_20241014`. The affected gzip and decompressed CSV were reproduced
-byte-for-byte in two targeted runs, including one after deleting the JForex local cache. The local
-ADR-0009 adjudicator passed at commit `d58105bbe734087dfbc96a1e06237b1ed0f4733a`, authorizing only
-an exact 5,536-row derived exclusion. Raw validation remains failed.
+The immediate work is the quarantine-aware comparison of the two completed full acquisitions—not
+another JForex run, strategy development, or Checkpoint 0.5. Both official-JForex acquisitions
+contain 574 partitions, 304,218,623 callbacks, and 573 adjacent boundaries. Strict raw validation
+correctly failed both on the same registered interval in `p00509_20241007_20241014`: 3,464 crossed
+quotes, 3,901 non-positive values, and one unknown-version warning. Both ADR-0009 adjudications
+independently passed, each authorizing exactly 5,536 rows for exclusion in a future derived dataset
+while keeping the raw batch failed and immutable.
 
-The private ADR-0010 lineage plan passed independent reconciliation. Its file SHA-256 is
-`101b31a51214514d7c3650f89e55151a8c9ac2d13a6386dc57014ff1f61ee668`, its lineage-contract
-SHA-256 is `7980ca27edc4f3f236bedeb21a397f86687e29ec7cc37740af0ed14f52abd582`, all 522 included
-entries match their frozen source manifests, exactly 5,536 rows are excluded, and all 52 final-
-holdout partitions remain absent. No derived ticks were materialized.
+Use only `scripts/compare_adjudicated_dukascopy_batches.py` and the exact command in
+[`dukascopy-jforex-large-run-2-validation-and-comparison-2026-08-04.md`](data-sources/dukascopy-jforex-large-run-2-validation-and-comparison-2026-08-04.md).
+The comparator must re-adjudicate both batches, bind every raw payload to its frozen manifest, and
+compare all 574 provider payloads byte-by-byte and row-by-row where needed. Any changed evidence,
+quarantine scope, plan, partition, or row blocks the gate. Do not use the ordinary strict batch
+comparator here because both raw batches correctly remain failed.
 
-Follow the separate
-[`second large-acquisition run card`](data-sources/dukascopy-jforex-second-large-run-card-2026-07-31.md).
-First review its read-only Stage 7A output. Only after that gate passes may exactly one independent
-574-partition Local Run be authorized. Validate it independently, apply the registry only if every
-fingerprint and count recurs exactly, and compare every partition. Any unregistered difference
-blocks research. Do not physically materialize the derived dataset until canonical-source selection
-has passed that comparison. Do not open or inspect final-holdout prices except through the existing
-integrity and revision validators.
-
-Keep all raw ticks, logs, validation reports, permission documents, and local paths private and out
-of Git. Keep the 52-week final holdout sealed; integrity checks may stream it, but no feature,
-label, return, chart, strategy, or performance inspection is allowed. Do not add credentials,
-broker connectivity, executable orders, live services, or profitability claims. Maintain strict
-typing, at least 95% branch coverage, lint, tests, package build, and frontend checks.
+Do not select a canonical source or physically materialize derived data until the comparison report
+passes and is reviewed. Keep all raw ticks, logs, validation reports, permission documents, and
+local paths private and out of Git. Keep the 52-week final holdout sealed; integrity and revision
+checks may stream it, but no feature, label, return, chart, strategy, or performance inspection is
+allowed. Do not add credentials, broker connectivity, executable orders, live services, or
+profitability claims. Maintain strict typing, at least 95% branch coverage, lint, tests, package
+build, and frontend checks.

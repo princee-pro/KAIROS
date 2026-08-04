@@ -16,6 +16,13 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from kairos.data import dukascopy_adjudicated_comparison as adjudicated_comparison
+from kairos.data.dukascopy_adjudicated_comparison import (
+    DukascopyAdjudicatedBatchComparisonV1,
+    DukascopyAdjudicatedComparisonInputError,
+    compare_adjudicated_dukascopy_batches,
+    load_adjudicated_dukascopy_comparison,
+)
 from kairos.data.dukascopy_batch import (
     DukascopyAcquisitionPlanV1,
     DukascopyBatchFindingCode,
@@ -369,6 +376,79 @@ def _write_anomaly_fixture(
     registry_path = tmp_path / "registry.json"
     _write_json(registry_path, registry)
     return batch_dir, report_path, registry_path
+
+
+def _write_saved_model(path: Path, model) -> None:
+    path.write_text(model.model_dump_json(indent=2) + "\n", encoding="utf-8")
+
+
+def _write_adjudicated_repeat(
+    tmp_path: Path,
+    *,
+    name: str,
+    batch_run_id: str,
+    plan: DukascopyAcquisitionPlanV1,
+    registry_path: Path,
+    rows_by_partition: Mapping[int, Iterable[Mapping[str, str]]] | None = None,
+) -> tuple[Path, Path, Path]:
+    rows = {0: _anomaly_rows(plan.partitions[0])}
+    rows.update(rows_by_partition or {})
+    batch_dir = _write_batch(
+        tmp_path,
+        name=name,
+        batch_run_id=batch_run_id,
+        plan=plan,
+        rows_by_partition=rows,
+    )
+    validation = validate_dukascopy_batch(batch_dir)
+    assert not validation.batch_passed
+    validation_path = tmp_path / f"{name}-validation-report.json"
+    _write_saved_model(validation_path, validation)
+    adjudication = adjudicate_dukascopy_batch_quarantine(
+        batch_dir,
+        validation_path,
+        registry_path,
+    )
+    assert adjudication.adjudication_passed
+    adjudication_path = tmp_path / f"{name}-quarantine-adjudication-report.json"
+    _write_saved_model(adjudication_path, adjudication)
+    return batch_dir, validation_path, adjudication_path
+
+
+def _write_adjudicated_pair(
+    tmp_path: Path,
+    *,
+    right_rows_by_partition: Mapping[int, Iterable[Mapping[str, str]]] | None = None,
+) -> tuple[Path, Path, Path, Path, Path, Path, Path]:
+    left_batch, left_validation, registry = _write_anomaly_fixture(tmp_path / "left")
+    left_adjudication = adjudicate_dukascopy_batch_quarantine(
+        left_batch,
+        left_validation,
+        registry,
+    )
+    assert left_adjudication.adjudication_passed
+    left_adjudication_path = tmp_path / "left-adjudication-report.json"
+    _write_saved_model(left_adjudication_path, left_adjudication)
+    plan = DukascopyAcquisitionPlanV1.model_validate_json(
+        (left_batch / "acquisition-plan.json").read_text(encoding="utf-8")
+    )
+    right_batch, right_validation, right_adjudication = _write_adjudicated_repeat(
+        tmp_path / "right",
+        name="anomaly-repeat",
+        batch_run_id="42000000-0000-0000-0000-000000000002",
+        plan=plan,
+        registry_path=registry,
+        rows_by_partition=right_rows_by_partition,
+    )
+    return (
+        left_batch,
+        left_validation,
+        left_adjudication_path,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    )
 
 
 def test_plan_is_exact_adjacent_hashed_and_create_once(tmp_path: Path) -> None:
@@ -857,6 +937,338 @@ def test_quarantine_accepts_verified_serialized_batch_result(tmp_path: Path) -> 
 
     assert report.adjudication_passed
     assert not report.raw_batch_passed
+
+
+def test_adjudicated_repeat_comparison_is_byte_identical_and_still_blocked(
+    tmp_path: Path,
+) -> None:
+    (
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path)
+
+    comparison = compare_adjudicated_dukascopy_batches(
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    )
+
+    assert comparison.comparison_passed
+    assert comparison.revision_gate_passed
+    assert comparison.revision_status is DukascopyPilotRevisionStatus.BYTE_IDENTICAL
+    assert comparison.byte_identical_partitions == 2
+    assert comparison.semantically_identical_partitions == 0
+    assert comparison.revised_partitions == 0
+    assert comparison.left_batch_run_id != comparison.right_batch_run_id
+    assert not comparison.left_raw_batch_passed
+    assert not comparison.right_raw_batch_passed
+    assert not comparison.performance_research_ready
+    assert "DERIVED_QUARANTINE_DATASET_AND_LINEAGE_REQUIRED" in (
+        comparison.performance_research_blockers
+    )
+
+    saved = tmp_path / "adjudicated-comparison.json"
+    _write_saved_model(saved, comparison)
+    assert load_adjudicated_dukascopy_comparison(saved) == comparison
+
+
+def test_adjudicated_repeat_comparison_detects_historical_revision(tmp_path: Path) -> None:
+    plan = build_dukascopy_acquisition_plan(START, END)
+    revised_rows = list(_rows(plan.partitions[1]))
+    revised_rows[0] = {**revised_rows[0], "ask": "1.5000"}
+    (
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path, right_rows_by_partition={1: revised_rows})
+
+    comparison = compare_adjudicated_dukascopy_batches(
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    )
+
+    assert not comparison.comparison_passed
+    assert not comparison.revision_gate_passed
+    assert comparison.revision_status is DukascopyPilotRevisionStatus.REVISION_DETECTED
+    assert comparison.byte_identical_partitions == 1
+    assert comparison.revised_partitions == 1
+    assert DukascopyBatchFindingCode.HISTORICAL_REVISION_DETECTED in _codes(comparison)
+
+
+def test_adjudicated_repeat_comparison_rejects_changed_evidence(tmp_path: Path) -> None:
+    (
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path)
+
+    adjudication_payload = json.loads(right_adjudication.read_text(encoding="utf-8"))
+    adjudication_payload["remaining_callback_count"] += 1
+    right_adjudication.write_text(
+        json.dumps(adjudication_payload, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(
+        DukascopyAdjudicatedComparisonInputError,
+        match="saved adjudication does not match independent recomputation",
+    ):
+        compare_adjudicated_dukascopy_batches(
+            left_batch,
+            left_validation,
+            left_adjudication,
+            right_batch,
+            right_validation,
+            right_adjudication,
+            registry,
+        )
+
+
+def test_adjudicated_repeat_comparison_rejects_payload_tamper(tmp_path: Path) -> None:
+    (
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path)
+    right_manifest = DukascopyBatchManifestV1.model_validate_json(
+        (right_batch / "batch-manifest.json").read_text(encoding="utf-8")
+    )
+    ticks = right_batch / right_manifest.partitions[1].ticks_path
+    with ticks.open("ab") as stream:
+        stream.write(b"tamper")
+
+    with pytest.raises(
+        DukascopyAdjudicatedComparisonInputError,
+        match="tick size differs from the batch manifest",
+    ):
+        compare_adjudicated_dukascopy_batches(
+            left_batch,
+            left_validation,
+            left_adjudication,
+            right_batch,
+            right_validation,
+            right_adjudication,
+            registry,
+        )
+
+
+def test_adjudicated_comparison_loader_rejects_computed_result_tamper(
+    tmp_path: Path,
+) -> None:
+    (
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path)
+    comparison = compare_adjudicated_dukascopy_batches(
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    )
+    saved = tmp_path / "adjudicated-comparison.json"
+    payload = comparison.model_dump(mode="json")
+    payload["revision_gate_passed"] = False
+    saved.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    with pytest.raises(
+        DukascopyAdjudicatedComparisonInputError,
+        match="serialized revision_gate_passed does not match",
+    ):
+        load_adjudicated_dukascopy_comparison(saved)
+
+
+def test_adjudicated_comparison_model_rejects_partition_count_mismatch(
+    tmp_path: Path,
+) -> None:
+    (
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path)
+    comparison = compare_adjudicated_dukascopy_batches(
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    )
+    payload = comparison.model_dump(exclude_computed_fields=True)
+    payload["byte_identical_partitions"] += 1
+
+    with pytest.raises(ValidationError, match="partition comparison counts"):
+        DukascopyAdjudicatedBatchComparisonV1.model_validate(payload)
+
+
+@pytest.mark.parametrize(
+    ("mutation", "expected_message"),
+    [
+        ("missing-ticks", "missing tick payload"),
+        ("missing-manifest", "missing partition manifest"),
+        ("changed-ticks", "tick SHA-256 differs"),
+        ("changed-manifest", "partition-manifest SHA-256 differs"),
+    ],
+)
+def test_adjudicated_repeat_comparison_rejects_all_payload_integrity_failures(
+    tmp_path: Path,
+    mutation: str,
+    expected_message: str,
+) -> None:
+    (
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path)
+    right_manifest = DukascopyBatchManifestV1.model_validate_json(
+        (right_batch / "batch-manifest.json").read_text(encoding="utf-8")
+    )
+    summary = right_manifest.partitions[1]
+    ticks = right_batch / summary.ticks_path
+    manifest = right_batch / summary.manifest_path
+    if mutation == "missing-ticks":
+        ticks.unlink()
+    elif mutation == "missing-manifest":
+        manifest.unlink()
+    elif mutation == "changed-ticks":
+        content = bytearray(ticks.read_bytes())
+        content[-1] ^= 1
+        ticks.write_bytes(content)
+    else:
+        with manifest.open("ab") as stream:
+            stream.write(b" ")
+
+    with pytest.raises(DukascopyAdjudicatedComparisonInputError, match=expected_message):
+        compare_adjudicated_dukascopy_batches(
+            left_batch,
+            left_validation,
+            left_adjudication,
+            right_batch,
+            right_validation,
+            right_adjudication,
+            registry,
+        )
+
+
+def test_adjudicated_repeat_comparison_rejects_invalid_contract_and_report(
+    tmp_path: Path,
+) -> None:
+    (
+        left_batch,
+        left_validation,
+        left_adjudication,
+        right_batch,
+        right_validation,
+        right_adjudication,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path)
+    registry.write_text("not-json", encoding="utf-8")
+    with pytest.raises(
+        DukascopyAdjudicatedComparisonInputError,
+        match="invalid known anomaly registry",
+    ):
+        compare_adjudicated_dukascopy_batches(
+            left_batch,
+            left_validation,
+            left_adjudication,
+            right_batch,
+            right_validation,
+            right_adjudication,
+            registry,
+        )
+
+
+def test_adjudicated_comparison_defensively_blocks_mismatched_scopes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (
+        left_batch,
+        left_validation,
+        left_adjudication_path,
+        right_batch,
+        right_validation,
+        right_adjudication_path,
+        registry,
+    ) = _write_adjudicated_pair(tmp_path)
+    original = adjudicated_comparison._verify_adjudication
+    call_count = 0
+
+    def mismatched(*args, **kwargs):
+        nonlocal call_count
+        call_count += 1
+        plan, batch, report = original(*args, **kwargs)
+        if call_count == 2:
+            report = report.model_copy(update={"quarantined_row_count": 1})
+        return plan, batch, report
+
+    monkeypatch.setattr(adjudicated_comparison, "_verify_adjudication", mismatched)
+    comparison = compare_adjudicated_dukascopy_batches(
+        left_batch,
+        left_validation,
+        left_adjudication_path,
+        right_batch,
+        right_validation,
+        right_adjudication_path,
+        registry,
+    )
+
+    assert comparison.revision_status is DukascopyPilotRevisionStatus.NOT_COMPARABLE
+    assert not comparison.comparison_passed
+    assert DukascopyBatchFindingCode.QUARANTINE_SCOPE_MISMATCH in _codes(comparison)
+
+
+@pytest.mark.parametrize("serialized", [[], {"comparison_passed": "true"}])
+def test_adjudicated_comparison_loader_rejects_invalid_shapes(
+    tmp_path: Path,
+    serialized: object,
+) -> None:
+    saved = tmp_path / "invalid-comparison.json"
+    saved.write_text(json.dumps(serialized), encoding="utf-8")
+
+    with pytest.raises(DukascopyAdjudicatedComparisonInputError):
+        load_adjudicated_dukascopy_comparison(saved)
 
 
 @pytest.mark.parametrize(

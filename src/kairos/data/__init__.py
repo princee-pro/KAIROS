@@ -8,6 +8,12 @@ from kairos.data.codec import (
     parse_event,
     parse_event_json,
 )
+from kairos.data.dukascopy_adjudicated_comparison import (
+    DukascopyAdjudicatedBatchComparisonV1,
+    DukascopyAdjudicatedComparisonInputError,
+    compare_adjudicated_dukascopy_batches,
+    load_adjudicated_dukascopy_comparison,
+)
 from kairos.data.dukascopy_batch import (
     DukascopyAcquisitionPlanV1,
     DukascopyBatchComparisonV1,
@@ -111,6 +117,8 @@ __all__ = [
     "DatasetFileV1",
     "DatasetManifestV1",
     "DukascopyAcquisitionPlanV1",
+    "DukascopyAdjudicatedBatchComparisonV1",
+    "DukascopyAdjudicatedComparisonInputError",
     "DukascopyAnomalyObservationKind",
     "DukascopyAnomalyObservationV1",
     "DukascopyBatchComparisonV1",
@@ -174,6 +182,7 @@ __all__ = [
     "build_dukascopy_derived_lineage_plan",
     "build_dukascopy_pilot_replay_gate",
     "build_manifest",
+    "compare_adjudicated_dukascopy_batches",
     "compare_dukascopy_batches",
     "compare_dukascopy_pilots",
     "event_json",
@@ -182,6 +191,7 @@ __all__ = [
     "iter_dukascopy_historical_quotes",
     "iter_jsonl",
     "iter_parquet",
+    "load_adjudicated_dukascopy_comparison",
     "load_dukascopy_derived_lineage_plan",
     "load_dukascopy_quarantine_report",
     "parse_event",

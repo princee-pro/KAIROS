@@ -1,5 +1,9 @@
 # Dukascopy JForex second large-acquisition run card
 
+> Historical run card: the authorized second acquisition completed on 2026-08-04 as UUID
+> `ea2f9510-7f20-4c6a-b3f7-c5c04c499685`. Do not run it again. Continue only with the
+> [second-run validation and comparison record](dukascopy-jforex-large-run-2-validation-and-comparison-2026-08-04.md).
+
 ## Decision
 
 The ADR-0010 logical lineage gate passed independent reconciliation. It contains exactly 522
@@ -187,6 +191,6 @@ instance, rename generated files, or retry automatically. Keep the external disk
 prevent Windows sleep. The exporter must stop itself. Afterward, provide the final console
 screenshot and new UUID; do not inspect holdout prices or upload the full private raw batch.
 
-The second batch must then pass independent validation, exact anomaly adjudication where
-applicable, and partition-by-partition revision comparison before canonical-source selection or
-materialization can be considered.
+The second batch completed and independently reproduced the exact registered raw anomaly. Its
+adjudication passed. Partition-by-partition revision comparison remains required before
+canonical-source selection or materialization can be considered.

@@ -53,8 +53,11 @@
   while allowing only an exact fingerprint-bound derived exclusion. Local adjudication passed and
   authorizes exclusion of exactly 5,536 callbacks. The ADR-0010 create-once lineage plan passed
   independent reconciliation: 522 eligible partitions match the frozen manifests and all 52
-  holdout partitions stay sealed. Physical materialization, a second complete acquisition/revision
-  comparison, regime coverage, and the sealed-holdout commitment remain blocked.
+  holdout partitions stay sealed. The second 574-partition acquisition and independent raw
+  validation are complete; it reproduced the same callbacks and exact registered anomaly. Its
+  quarantine adjudication passed without changing either raw failure. The quarantine-aware
+  574-partition revision comparison, physical materialization, regime coverage, and the sealed-
+  holdout commitment remain blocked.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

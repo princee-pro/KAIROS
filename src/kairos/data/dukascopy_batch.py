@@ -76,6 +76,7 @@ class DukascopyBatchFindingCode(StrEnum):
     BATCH_VALIDATION_FAILED = "BATCH_VALIDATION_FAILED"
     SAME_BATCH_RUN = "SAME_BATCH_RUN"
     PLAN_MISMATCH = "PLAN_MISMATCH"
+    QUARANTINE_SCOPE_MISMATCH = "QUARANTINE_SCOPE_MISMATCH"
     SERIALIZATION_CHANGED = "SERIALIZATION_CHANGED"
     HISTORICAL_REVISION_DETECTED = "HISTORICAL_REVISION_DETECTED"
     EVIDENCE_FILE_MISSING = "EVIDENCE_FILE_MISSING"
@@ -1005,6 +1006,98 @@ def _compare_partition_rows(left_path: Path, right_path: Path) -> tuple[int, int
     return unchanged, revised, left_only, right_only, sequence_mismatches
 
 
+def _compare_batch_payloads(
+    left_directory: Path,
+    left_batch: DukascopyBatchManifestV1,
+    right_directory: Path,
+    right_batch: DukascopyBatchManifestV1,
+) -> tuple[
+    DukascopyPilotRevisionStatus,
+    int,
+    int,
+    int,
+    tuple[DukascopyPartitionComparisonV1, ...],
+    tuple[DukascopyBatchFindingV1, ...],
+]:
+    """Compare frozen tick payloads after the caller has established comparability."""
+
+    comparisons: list[DukascopyPartitionComparisonV1] = []
+    findings = _Findings()
+    byte_identical = semantically_identical = revised_partitions = 0
+    for left_item, right_item in zip(
+        left_batch.partitions,
+        right_batch.partitions,
+        strict=True,
+    ):
+        if (
+            left_item.partition_index != right_item.partition_index
+            or left_item.partition_id != right_item.partition_id
+        ):
+            raise DukascopyBatchInputError(
+                "comparable batch manifests must use the same ordered partition grid"
+            )
+        left_path = left_directory / left_item.ticks_path
+        right_path = right_directory / right_item.ticks_path
+        if left_item.ticks_sha256 == right_item.ticks_sha256:
+            status = DukascopyPilotRevisionStatus.BYTE_IDENTICAL
+            unchanged = left_item.callback_count
+            changed = left_only = right_only = sequence_mismatches = 0
+            byte_identical += 1
+        else:
+            try:
+                unchanged, changed, left_only, right_only, sequence_mismatches = (
+                    _compare_partition_rows(left_path, right_path)
+                )
+            except (OSError, UnicodeError, ValueError, gzip.BadGzipFile, EOFError) as exc:
+                raise DukascopyBatchInputError(
+                    f"cannot compare partition {left_item.partition_id}: {exc}"
+                ) from exc
+            if changed or left_only or right_only:
+                status = DukascopyPilotRevisionStatus.REVISION_DETECTED
+                revised_partitions += 1
+            else:
+                status = DukascopyPilotRevisionStatus.SEMANTICALLY_IDENTICAL
+                semantically_identical += 1
+        comparisons.append(
+            DukascopyPartitionComparisonV1(
+                partition_index=left_item.partition_index,
+                partition_id=left_item.partition_id,
+                left_ticks_sha256=left_item.ticks_sha256,
+                right_ticks_sha256=right_item.ticks_sha256,
+                revision_status=status,
+                unchanged_key_rows=unchanged,
+                revised_key_rows=changed,
+                left_only_key_rows=left_only,
+                right_only_key_rows=right_only,
+                callback_sequence_mismatch_rows=sequence_mismatches,
+            )
+        )
+    if revised_partitions:
+        overall = DukascopyPilotRevisionStatus.REVISION_DETECTED
+        findings.add(
+            DukascopyBatchFindingCode.HISTORICAL_REVISION_DETECTED,
+            DukascopyPilotFindingSeverity.BLOCK,
+            f"{revised_partitions} partitions contain historical revisions",
+        )
+    elif semantically_identical:
+        overall = DukascopyPilotRevisionStatus.SEMANTICALLY_IDENTICAL
+        findings.add(
+            DukascopyBatchFindingCode.SERIALIZATION_CHANGED,
+            DukascopyPilotFindingSeverity.WARN,
+            f"{semantically_identical} partitions differ only in serialization",
+        )
+    else:
+        overall = DukascopyPilotRevisionStatus.BYTE_IDENTICAL
+    return (
+        overall,
+        byte_identical,
+        semantically_identical,
+        revised_partitions,
+        tuple(comparisons),
+        findings.models(),
+    )
+
+
 def compare_dukascopy_batches(
     left_directory: Path,
     right_directory: Path,
@@ -1040,61 +1133,25 @@ def compare_dukascopy_batches(
             DukascopyPilotFindingSeverity.BLOCK,
             "batch acquisition plans are not semantically identical",
         )
-    comparisons: list[DukascopyPartitionComparisonV1] = []
+    comparisons: tuple[DukascopyPartitionComparisonV1, ...] = ()
     byte_identical = semantically_identical = revised_partitions = 0
     if not any(item.severity is DukascopyPilotFindingSeverity.BLOCK for item in findings.models()):
-        for left_item, right_item in zip(
-            left_batch.partitions,
-            right_batch.partitions,
-            strict=True,
-        ):
-            left_path = left_directory / left_item.ticks_path
-            right_path = right_directory / right_item.ticks_path
-            if left_item.ticks_sha256 == right_item.ticks_sha256:
-                status = DukascopyPilotRevisionStatus.BYTE_IDENTICAL
-                unchanged = left_item.callback_count
-                changed = left_only = right_only = sequence_mismatches = 0
-                byte_identical += 1
-            else:
-                unchanged, changed, left_only, right_only, sequence_mismatches = (
-                    _compare_partition_rows(left_path, right_path)
-                )
-                if changed or left_only or right_only:
-                    status = DukascopyPilotRevisionStatus.REVISION_DETECTED
-                    revised_partitions += 1
-                else:
-                    status = DukascopyPilotRevisionStatus.SEMANTICALLY_IDENTICAL
-                    semantically_identical += 1
-            comparisons.append(
-                DukascopyPartitionComparisonV1(
-                    partition_index=left_item.partition_index,
-                    partition_id=left_item.partition_id,
-                    left_ticks_sha256=left_item.ticks_sha256,
-                    right_ticks_sha256=right_item.ticks_sha256,
-                    revision_status=status,
-                    unchanged_key_rows=unchanged,
-                    revised_key_rows=changed,
-                    left_only_key_rows=left_only,
-                    right_only_key_rows=right_only,
-                    callback_sequence_mismatch_rows=sequence_mismatches,
-                )
-            )
-        if revised_partitions:
-            overall = DukascopyPilotRevisionStatus.REVISION_DETECTED
-            findings.add(
-                DukascopyBatchFindingCode.HISTORICAL_REVISION_DETECTED,
-                DukascopyPilotFindingSeverity.BLOCK,
-                f"{revised_partitions} partitions contain historical revisions",
-            )
-        elif semantically_identical:
-            overall = DukascopyPilotRevisionStatus.SEMANTICALLY_IDENTICAL
-            findings.add(
-                DukascopyBatchFindingCode.SERIALIZATION_CHANGED,
-                DukascopyPilotFindingSeverity.WARN,
-                f"{semantically_identical} partitions differ only in serialization",
-            )
-        else:
-            overall = DukascopyPilotRevisionStatus.BYTE_IDENTICAL
+        (
+            overall,
+            byte_identical,
+            semantically_identical,
+            revised_partitions,
+            comparisons,
+            payload_findings,
+        ) = _compare_batch_payloads(
+            left_directory,
+            left_batch,
+            right_directory,
+            right_batch,
+        )
+        for item in payload_findings:
+            for message in item.sample_messages:
+                findings.add(item.code, item.severity, message)
     else:
         overall = DukascopyPilotRevisionStatus.NOT_COMPARABLE
     return DukascopyBatchComparisonV1(
@@ -1107,6 +1164,6 @@ def compare_dukascopy_batches(
         byte_identical_partitions=byte_identical,
         semantically_identical_partitions=semantically_identical,
         revised_partitions=revised_partitions,
-        partitions=tuple(comparisons),
+        partitions=comparisons,
         findings=findings.models(),
     )
