@@ -40,10 +40,12 @@ without valid out-of-sample evidence.
   and no holdout leakage. A second independent 574-partition acquisition completed with the same
   304,218,623 callbacks, the same two raw block findings, and the same one version warning. Its
   ADR-0009 adjudication independently passed against the identical frozen anomaly scope and
-  authorized the same 5,536-row derived exclusion while keeping the raw batch failed. The next
-  gate is the checked-in quarantine-aware comparison of all 574 immutable provider payloads. No
-  derived ticks have been materialized. Performance research remains blocked on that comparison,
-  canonical materialization, regime coverage, and the sealed-holdout commitment.
+  authorized the same 5,536-row derived exclusion while keeping the raw batch failed. The
+  quarantine-aware comparison passed: all 574 provider payloads were byte-identical, with zero
+  revisions and zero findings. ADR-0011 binds the first batch as canonical only because the frozen
+  lineage already references it; the second batch remains immutable independent corroboration.
+  No derived ticks have been materialized. Performance research remains blocked on canonical
+  materialization, regime coverage, and the sealed-holdout commitment.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -78,11 +80,12 @@ npm run build
 ## Next approved work package
 
 Preserve both full batches, both failed raw validation reports, both passed adjudication reports,
-the three targeted anomaly observations, the frozen lineage plan, storage route, and unchanged
-Java exporter. Run only the quarantine-aware two-run comparator documented in the second-run
-validation record. It must independently re-adjudicate both batches, verify every payload against
-its frozen manifest, and compare every partition before canonical-source selection or derived-data
-materialization. Keep the final holdout sealed. Do not start another acquisition, weaken raw
-validation, edit or delete raw evidence, impute the bad interval, fit or tune a strategy, implement
-Checkpoint 0.5 services, open the final holdout, or promote a model without a separate reviewed
-decision.
+the adjudicated comparison, three targeted anomaly observations, frozen lineage plan, storage
+route, and unchanged Java exporter. Run only the create-once ADR-0011 canonical-source selector
+against the frozen comparison and lineage evidence. After that decision passes, implement a
+create-once canonical derived-data materializer that reads only the 522 lineage-authorized
+partitions, excludes exactly the registered 5,536 rows, and never reads or materializes any of the
+52 final-holdout partitions. Keep the final holdout sealed. Do not start another acquisition,
+weaken raw validation, edit or delete raw evidence, impute the bad interval, fit or tune a strategy,
+implement Checkpoint 0.5 services, open the final holdout, or promote a model without a separate
+reviewed decision.
