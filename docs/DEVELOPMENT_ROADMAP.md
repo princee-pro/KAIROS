@@ -36,28 +36,23 @@
 - Nested tuning and untouched final holdout.
 - Trial registry, calibration, adverse costs, and regime reporting.
 - Stop the project if no robust after-cost edge exists.
-- Synthetic verification is complete. Dukascopy permission is recorded, and two official JForex
-  pilot acquisitions passed integrity, structure, quality, and repeatability checks on 2026-07-22.
-  The modeled-availability adapter passes all four offline pilot scenarios. Performance research
-  remains blocked until a separately validated multi-year history covers enough market regimes.
-- The ADR-0008 partitioned exporter, batch validator, boundary reconciler, repeat comparator, and
-  private evidence hashes are implemented. Compilation and the first one-week partitioned runtime
-  batch passed on 2026-07-22, including byte identity with the earlier pilots. The second independent
-  one-week batch and its revision comparison also pass with byte-identical partitions. Two
-  independent controlled two-partition smokes pass with byte-identical partitions, 963,951 unchanged
-  keyed rows, and one clean adjacent boundary per batch. The clean-host, native-NTFS storage,
-  junction, byte-probe, and routed-smoke gates subsequently passed. The first 574-partition
-  acquisition completed with 304,218,623 callbacks and all 573 boundaries checked. Raw validation
-  failed on exactly one bounded malformed-quote interval. Two targeted repeats, including one after
-  a JForex cache purge, reproduced the partition byte-for-byte. ADR-0009 keeps raw validation failed
-  while allowing only an exact fingerprint-bound derived exclusion. Local adjudication passed and
-  authorizes exclusion of exactly 5,536 callbacks. The ADR-0010 create-once lineage plan passed
-  independent reconciliation: 522 eligible partitions match the frozen manifests and all 52
-  holdout partitions stay sealed. The second 574-partition acquisition and independent raw
-  validation are complete; it reproduced the same callbacks and exact registered anomaly. Its
-  quarantine adjudication passed without changing either raw failure. The quarantine-aware
-  574-partition revision comparison, physical materialization, regime coverage, and the sealed-
-  holdout commitment remain blocked.
+- Synthetic verification is complete. Dukascopy permission is recorded, and the official JForex
+  acquisition path is validated.
+- Two independent 574-partition acquisitions completed with 304,218,623 callbacks each and all 573
+  adjacent boundaries checked. Strict raw validation correctly leaves both batches failed on the
+  same independently reproduced provider anomaly.
+- ADR-0009 authorizes only the exact fingerprint-bound exclusion of 5,536 callbacks in a separately
+  manifested derived dataset. Both raw acquisitions and all evidence remain immutable.
+- ADR-0010 freezes 522 eligible pre-holdout partitions and excludes all 52 sealed-holdout
+  partitions. No holdout tick payload may be read for research or materialization.
+- The quarantine-aware comparison passed on 2026-08-04: 574/574 partitions are byte-identical, with
+  zero revisions, sequence mismatches, or findings.
+- ADR-0011 binds canonical-source selection to the already frozen lineage. The first acquisition is
+  canonical only because the lineage references it; the second remains byte-identical corroborating
+  evidence.
+- Remaining gates are the create-once canonical-source decision, fail-closed derived
+  materialization and independent validation, regime-coverage review, and sealed-holdout
+  commitment. Performance research remains blocked until all applicable gates pass.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 
