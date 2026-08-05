@@ -193,6 +193,7 @@ def verify_dukascopy_canonical_source_decision(
     except OSError as exc:
         raise DukascopyCanonicalSelectionInputError(f"cannot read decision {path}: {exc}") from exc
     canonical = canonical_decision_bytes(expected)
+    serialization: Literal["CANONICAL_LF", "LEGACY_WINDOWS_CRLF_EQUIVALENT"]
     if actual == canonical:
         serialization = "CANONICAL_LF"
     elif actual == canonical.replace(b"\n", b"\r\n"):
