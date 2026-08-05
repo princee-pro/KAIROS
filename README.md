@@ -274,10 +274,11 @@ the [`comparison record`](docs/data-sources/dukascopy-jforex-adjudicated-compari
 
 Under [`ADR-0011`](docs/adr/0011-byte-identical-canonical-source-selection.md), the first
 acquisition is canonical only because the frozen lineage already references it; the second remains
-immutable byte-identical corroborating evidence. The next external action is the create-once
-canonical-source decision. Performance research remains blocked until a canonical derived dataset
-is materialized and independently validated, regime coverage is reviewed, and the holdout
-commitment is frozen. The 52-week final holdout remains sealed.
+immutable byte-identical corroborating evidence. A create-once canonical-source decision was produced on Windows before the writer's newline
+portability fix. Preserve that private file unchanged; the next external action is to verify it as
+an exact legacy CRLF representation of the frozen canonical decision. Performance research remains
+blocked until a canonical derived dataset is materialized and independently validated, regime
+coverage is reviewed, and the holdout commitment is frozen. The 52-week final holdout remains sealed.
 Checkpoint 0.5 remains locked; data acquisition and reproducibility do not establish a trading
 edge. The approved interval, capacity, evidence, and holdout roles are recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).
