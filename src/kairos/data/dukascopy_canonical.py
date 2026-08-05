@@ -164,15 +164,44 @@ def build_dukascopy_canonical_source_decision(
     )
 
 
+def canonical_decision_bytes(decision: DukascopyCanonicalSourceDecisionV1) -> bytes:
+    """Serialize decision evidence identically on every operating system."""
+
+    return (decision.model_dump_json(indent=2) + "\n").encode("utf-8")
+
+
+def verify_dukascopy_canonical_source_decision(
+    path: Path, expected: DukascopyCanonicalSourceDecisionV1
+) -> tuple[Literal["CANONICAL_LF", "LEGACY_WINDOWS_CRLF_EQUIVALENT"], str]:
+    """Verify existing decision bytes without rewriting create-once evidence."""
+
+    try:
+        actual = path.read_bytes()
+    except OSError as exc:
+        raise DukascopyCanonicalSelectionInputError(
+            f"cannot read decision {path}: {exc}"
+        ) from exc
+    canonical = canonical_decision_bytes(expected)
+    if actual == canonical:
+        serialization = "CANONICAL_LF"
+    elif actual == canonical.replace(b"\n", b"\r\n"):
+        serialization = "LEGACY_WINDOWS_CRLF_EQUIVALENT"
+    else:
+        raise DukascopyCanonicalSelectionInputError(
+            "existing decision is not the exact canonical LF or legacy Windows CRLF representation"
+        )
+    return serialization, hashlib.sha256(actual).hexdigest()
+
+
 def write_dukascopy_canonical_source_decision(
     path: Path, decision: DukascopyCanonicalSourceDecisionV1
 ) -> str:
-    """Create a canonical decision once; never overwrite prior evidence."""
+    """Create platform-independent canonical bytes once; never overwrite evidence."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with path.open("x", encoding="utf-8") as stream:
-            stream.write(decision.model_dump_json(indent=2) + "\n")
+        with path.open("xb") as stream:
+            stream.write(canonical_decision_bytes(decision))
     except OSError as exc:
         raise DukascopyCanonicalSelectionInputError(
             f"cannot create decision {path}: {exc}"
