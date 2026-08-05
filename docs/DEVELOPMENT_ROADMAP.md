@@ -50,8 +50,10 @@
 - ADR-0011 binds canonical-source selection to the already frozen lineage. The first acquisition is
   canonical only because the lineage references it; the second remains byte-identical corroborating
   evidence.
-- Remaining gates are the create-once canonical-source decision, fail-closed derived
-  materialization and independent validation, regime-coverage review, and sealed-holdout
+- The create-once canonical-source decision was produced on Windows, but its byte-level adoption is
+  pending the strict repository verifier because the pre-fix writer translated LF to CRLF. Preserve
+  that private file unchanged. Remaining gates are canonical-decision verification, fail-closed
+  derived materialization and independent validation, regime-coverage review, and sealed-holdout
   commitment. Performance research remains blocked until all applicable gates pass.
 
 ## Checkpoint 0.5 — paper-production services (locked)
