@@ -87,9 +87,13 @@ def _load_json(path: Path, label: str) -> dict[str, Any]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise DukascopyCanonicalSelectionInputError(f"invalid {label} {path}: {exc}") from exc
+        raise DukascopyCanonicalSelectionInputError(
+            f"invalid {label} {path}: {exc}"
+        ) from exc
     if not isinstance(value, dict):
-        raise DukascopyCanonicalSelectionInputError(f"invalid {label} {path}: expected object")
+        raise DukascopyCanonicalSelectionInputError(
+            f"invalid {label} {path}: expected object"
+        )
     return value
 
 
@@ -116,23 +120,42 @@ def build_dukascopy_canonical_source_decision(
     left = comparison.get("left_batch_run_id")
     right = comparison.get("right_batch_run_id")
     require(comparison.get("comparison_passed") is True, "comparison did not pass")
-    require(comparison.get("revision_gate_passed") is True, "revision gate did not pass")
     require(
-        comparison.get("revision_status") == "BYTE_IDENTICAL", "payloads are not byte-identical"
+        comparison.get("revision_gate_passed") is True, "revision gate did not pass"
+    )
+    require(
+        comparison.get("revision_status") == "BYTE_IDENTICAL",
+        "payloads are not byte-identical",
     )
     require(comparison.get("findings") == [], "comparison contains findings")
-    require(left == str(lineage.source_batch_run_id), "lineage is not bound to the left batch")
-    require(isinstance(right, str) and right != left, "corroborating batch is not independent")
+    require(
+        left == str(lineage.source_batch_run_id),
+        "lineage is not bound to the left batch",
+    )
+    require(
+        isinstance(right, str) and right != left,
+        "corroborating batch is not independent",
+    )
     require(
         comparison.get("byte_identical_partitions") == EXPECTED_SOURCE_PARTITIONS,
         "not every source partition is byte-identical",
     )
-    require(comparison.get("semantically_identical_partitions") == 0, "serialization changed")
-    require(comparison.get("revised_partitions") == 0, "historical revisions were detected")
+    require(
+        comparison.get("semantically_identical_partitions") == 0,
+        "serialization changed",
+    )
+    require(
+        comparison.get("revised_partitions") == 0, "historical revisions were detected"
+    )
     partitions = comparison.get("partitions")
     if not isinstance(partitions, list):
-        raise DukascopyCanonicalSelectionInputError("comparison partition evidence is missing")
-    require(len(partitions) == EXPECTED_SOURCE_PARTITIONS, "comparison partition count changed")
+        raise DukascopyCanonicalSelectionInputError(
+            "comparison partition evidence is missing"
+        )
+    require(
+        len(partitions) == EXPECTED_SOURCE_PARTITIONS,
+        "comparison partition count changed",
+    )
     require(
         all(
             isinstance(item, dict)
@@ -150,7 +173,9 @@ def build_dukascopy_canonical_source_decision(
         canonical_id = UUID(left)
         corroborating_id = UUID(right)
     except (TypeError, ValueError) as exc:
-        raise DukascopyCanonicalSelectionInputError("comparison run IDs are invalid") from exc
+        raise DukascopyCanonicalSelectionInputError(
+            "comparison run IDs are invalid"
+        ) from exc
     return DukascopyCanonicalSourceDecisionV1(
         canonical_batch_run_id=canonical_id,
         corroborating_batch_run_id=corroborating_id,
