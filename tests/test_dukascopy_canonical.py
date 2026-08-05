@@ -63,9 +63,7 @@ def _evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Pa
     return comparison_path, lineage_path
 
 
-def test_selects_lineage_bound_left_batch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_selects_lineage_bound_left_batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comparison, lineage = _evidence(tmp_path, monkeypatch)
 
     decision = build_dukascopy_canonical_source_decision(comparison, lineage)
@@ -100,9 +98,7 @@ def test_rejects_imperfect_comparison(
         build_dukascopy_canonical_source_decision(comparison, lineage)
 
 
-def test_rejects_partition_level_revision(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_rejects_partition_level_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comparison, lineage = _evidence(tmp_path, monkeypatch)
     document = json.loads(comparison.read_text(encoding="utf-8"))
     document["partitions"][17]["revision_status"] = "REVISION_DETECTED"
@@ -153,9 +149,7 @@ def test_verify_rejects_noncanonical_whitespace(
         verify_dukascopy_canonical_source_decision(output, decision)
 
 
-def test_verify_rejects_semantic_change(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_verify_rejects_semantic_change(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comparison, lineage = _evidence(tmp_path, monkeypatch)
     decision = build_dukascopy_canonical_source_decision(comparison, lineage)
     output = tmp_path / "modified-decision.json"
