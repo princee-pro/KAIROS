@@ -32,11 +32,18 @@ Both raw batches and all validation evidence remain immutable. The decision auth
 future pre-holdout derived materialization. It does not authorize opening, reading for research, or
 materializing any sealed-holdout partition.
 
+Decision evidence is serialized as explicit UTF-8 bytes with LF newlines so its file hash is
+platform-independent. A decision created by the pre-fix Windows text writer is not rewritten:
+it may be adopted only when a verifier rebuilds the expected decision from the frozen comparison
+and lineage inputs and proves the existing bytes are exactly the CRLF transform of those canonical
+bytes. Its original file SHA-256 remains the recorded evidence hash.
+
 ## Consequences
 
 - Canonical selection is deterministic and auditably bound to the comparison and lineage hashes.
 - The independent run remains preserved as byte-identical corroboration.
-- Any comparison finding, revision, count drift, run-ID collision, or lineage mismatch fails closed.
+- Any comparison finding, revision, count drift, run-ID collision, lineage mismatch, semantic
+  decision change, or unexpected serialization fails closed.
 - Performance research remains blocked until canonical derived bytes and their manifest exist,
   regime coverage is reviewed, and the sealed-holdout commitment is separately frozen.
 - This decision is evidence about reproducibility and lineage only; it is not evidence of an edge
