@@ -12,6 +12,8 @@ import pytest
 from kairos.data.dukascopy_canonical import (
     DukascopyCanonicalSelectionInputError,
     build_dukascopy_canonical_source_decision,
+    canonical_decision_bytes,
+    verify_dukascopy_canonical_source_decision,
     write_dukascopy_canonical_source_decision,
 )
 
@@ -113,5 +115,51 @@ def test_write_is_create_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
 
     digest = write_dukascopy_canonical_source_decision(output, decision)
     assert len(digest) == 64
+    assert output.read_bytes() == canonical_decision_bytes(decision)
+    assert b"\r\n" not in output.read_bytes()
     with pytest.raises(DukascopyCanonicalSelectionInputError):
         write_dukascopy_canonical_source_decision(output, decision)
+
+
+def test_verify_accepts_exact_legacy_windows_crlf_without_rewrite(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    comparison, lineage = _evidence(tmp_path, monkeypatch)
+    decision = build_dukascopy_canonical_source_decision(comparison, lineage)
+    output = tmp_path / "legacy-windows-decision.json"
+    legacy_bytes = canonical_decision_bytes(decision).replace(b"\n", b"\r\n")
+    output.write_bytes(legacy_bytes)
+
+    serialization, digest = verify_dukascopy_canonical_source_decision(output, decision)
+
+    assert serialization == "LEGACY_WINDOWS_CRLF_EQUIVALENT"
+    assert len(digest) == 64
+    assert output.read_bytes() == legacy_bytes
+
+
+def test_verify_rejects_noncanonical_whitespace(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    comparison, lineage = _evidence(tmp_path, monkeypatch)
+    decision = build_dukascopy_canonical_source_decision(comparison, lineage)
+    output = tmp_path / "modified-decision.json"
+    output.write_bytes(canonical_decision_bytes(decision) + b"\n")
+
+    with pytest.raises(DukascopyCanonicalSelectionInputError):
+        verify_dukascopy_canonical_source_decision(output, decision)
+
+
+def test_verify_rejects_semantic_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    comparison, lineage = _evidence(tmp_path, monkeypatch)
+    decision = build_dukascopy_canonical_source_decision(comparison, lineage)
+    output = tmp_path / "modified-decision.json"
+    output.write_bytes(
+        canonical_decision_bytes(decision).replace(
+            b'"materialization_authorized": true', b'"materialization_authorized": false'
+        )
+    )
+
+    with pytest.raises(DukascopyCanonicalSelectionInputError):
+        verify_dukascopy_canonical_source_decision(output, decision)
