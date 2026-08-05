@@ -35,7 +35,9 @@ inspection, and derived materialization.
 
 ## Remaining gates
 
-1. Create the hash-bound canonical-source decision from the private comparison and lineage plans.
+1. Verify the already-created private Windows canonical-source decision against the frozen
+   comparison and lineage inputs. Accept only exact canonical LF bytes or their exact legacy CRLF
+   equivalent; do not rewrite the evidence file.
 2. Materialize only the 522 pre-holdout lineage partitions, applying exactly the approved 5,536-row
    half-open exclusion and verifying every source hash before use.
 3. Validate the derived manifest and prove that no holdout partition or row was read into the
