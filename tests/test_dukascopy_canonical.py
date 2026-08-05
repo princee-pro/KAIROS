@@ -63,9 +63,7 @@ def _evidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Pa
     return comparison_path, lineage_path
 
 
-def test_selects_lineage_bound_left_batch(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_selects_lineage_bound_left_batch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comparison, lineage = _evidence(tmp_path, monkeypatch)
 
     decision = build_dukascopy_canonical_source_decision(comparison, lineage)
@@ -100,9 +98,7 @@ def test_rejects_imperfect_comparison(
         build_dukascopy_canonical_source_decision(comparison, lineage)
 
 
-def test_rejects_partition_level_revision(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_rejects_partition_level_revision(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comparison, lineage = _evidence(tmp_path, monkeypatch)
     document = json.loads(comparison.read_text(encoding="utf-8"))
     document["partitions"][17]["revision_status"] = "REVISION_DETECTED"
@@ -132,15 +128,11 @@ def test_rejects_malformed_comparison_document(
         build_dukascopy_canonical_source_decision(comparison, lineage)
 
 
-def test_rejects_unreadable_lineage_plan(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_rejects_unreadable_lineage_plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comparison, _ = _evidence(tmp_path, monkeypatch)
     missing_lineage = tmp_path / "missing-lineage.json"
 
-    with pytest.raises(
-        DukascopyCanonicalSelectionInputError, match="invalid lineage plan"
-    ):
+    with pytest.raises(DukascopyCanonicalSelectionInputError, match="invalid lineage plan"):
         build_dukascopy_canonical_source_decision(comparison, missing_lineage)
 
 
@@ -166,9 +158,7 @@ def test_rejects_invalid_corroborating_run_id(
     document["right_batch_run_id"] = "not-a-uuid"
     comparison.write_text(json.dumps(document), encoding="utf-8")
 
-    with pytest.raises(
-        DukascopyCanonicalSelectionInputError, match="run IDs are invalid"
-    ):
+    with pytest.raises(DukascopyCanonicalSelectionInputError, match="run IDs are invalid"):
         build_dukascopy_canonical_source_decision(comparison, lineage)
 
 
@@ -185,9 +175,7 @@ def test_write_is_create_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         write_dukascopy_canonical_source_decision(output, decision)
 
 
-def test_verify_accepts_exact_canonical_lf(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_verify_accepts_exact_canonical_lf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comparison, lineage = _evidence(tmp_path, monkeypatch)
     decision = build_dukascopy_canonical_source_decision(comparison, lineage)
     output = tmp_path / "canonical-decision.json"
@@ -223,9 +211,7 @@ def test_verify_rejects_missing_decision_file(
     comparison, lineage = _evidence(tmp_path, monkeypatch)
     decision = build_dukascopy_canonical_source_decision(comparison, lineage)
 
-    with pytest.raises(
-        DukascopyCanonicalSelectionInputError, match="cannot read decision"
-    ):
+    with pytest.raises(DukascopyCanonicalSelectionInputError, match="cannot read decision"):
         verify_dukascopy_canonical_source_decision(tmp_path / "missing.json", decision)
 
 
@@ -241,9 +227,7 @@ def test_verify_rejects_noncanonical_whitespace(
         verify_dukascopy_canonical_source_decision(output, decision)
 
 
-def test_verify_rejects_semantic_change(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_verify_rejects_semantic_change(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     comparison, lineage = _evidence(tmp_path, monkeypatch)
     decision = build_dukascopy_canonical_source_decision(comparison, lineage)
     output = tmp_path / "modified-decision.json"
