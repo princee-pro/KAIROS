@@ -3,8 +3,11 @@
 ## Decision
 
 **The second full acquisition and its exact anomaly adjudication are complete.** Its raw batch
-correctly remains failed. The only approved next action is a fail-closed comparison of both
-immutable acquisitions under independently rechecked ADR-0009 adjudications.
+correctly remains failed. The comparison documented below subsequently passed with all 574
+partitions byte-identical, and the ADR-0011 canonical decision passed read-only verification on
+2026-08-08. See the
+[adjudicated comparison record](dukascopy-jforex-adjudicated-comparison-2026-08-04.md) for the
+recorded results.
 
 Do not start JForex, create a third acquisition, edit either raw batch, materialize derived ticks,
 or inspect final-holdout performance. Repeatability is a data-integrity gate, not evidence of a
@@ -108,8 +111,9 @@ $Report = Get-Content -LiteralPath $Output -Raw | ConvertFrom-Json
 }
 ```
 
-The expected integrity outcome is 574 byte-identical partitions, zero revised partitions, zero
-findings, and `revision_gate_passed=true`. This is an expectation, not a recorded result. Any other
-outcome must stop the workflow and preserve the report unchanged for review. Even a perfect
-comparison keeps `performance_research_ready=false`; canonical-source selection, derived-data
-materialization, regime coverage, and the sealed-holdout commitment remain separate gates.
+The recorded integrity outcome is 574 byte-identical partitions, zero revised partitions, zero
+findings, and `revision_gate_passed=true`. The canonical-source verification later passed with the
+decision preserved unchanged as `LEGACY_WINDOWS_CRLF_EQUIVALENT`. These results keep
+`performance_research_ready=false`; read-only materialization preflight, derived-data
+materialization and independent validation, regime coverage, and the sealed-holdout commitment
+remain separate gates.

@@ -9,7 +9,11 @@ unchanged-exporter run completed 574 partitions and 304,218,623 callbacks. Two t
 repeats—including one after a JForex cache purge—also reproduced the affected partition
 byte-for-byte. ADR-0009 permits only a fingerprint-bound derived exclusion after local
 adjudication. Both adjudications passed against the exact frozen scope, and the ADR-0010 logical
-lineage remains frozen. The next gate is the quarantine-aware comparison of all 574 partitions.
+lineage remains frozen. The quarantine-aware comparison subsequently passed with all 574
+partitions byte-identical. The ADR-0011 canonical-source decision then passed read-only verification
+on 2026-08-08 as an exact `LEGACY_WINDOWS_CRLF_EQUIVALENT` file. This historical acquisition
+preflight is superseded for current next-step instructions by the
+[canonical materialization preflight](dukascopy-canonical-materialization-preflight-2026-08-08.md).
 
 This is an acquisition and evidence plan, not a claim that EUR/USD is predictable or profitable.
 The final holdout remains unopened, and no pilot data may be used to fit, tune, rank, or promote a
@@ -117,7 +121,8 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 | Pre-holdout logical lineage | Pass | 522 included partitions; exact 5,536-row exclusion; 52 holdout partitions absent |
 | Second large acquisition | Complete; raw fail | Same 574 partitions, callbacks, boundaries, and registered anomaly |
 | Second anomaly adjudication | Pass | Exact ADR-0009 registry, fingerprints, counts, and interval all matched |
-| Two-run revision comparison | Pending | All 574 immutable payloads compare under independently rechecked adjudications |
+| Two-run revision comparison | Pass | All 574 immutable payloads are byte-identical under independently rechecked adjudications |
+| Canonical-source verification | Pass | Exact decision SHA and legacy CRLF serialization verified read-only |
 
 ## Holdout quarantine rules
 
@@ -133,8 +138,8 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 ## Exact next external handoff
 
 Keep JForex closed. Preserve both full batches, all targeted evidence packages, both passed
-adjudication reports, and the frozen lineage plan unchanged. Pull the current branch and run only
-the comparator in the
-[`second-run validation and comparison record`](dukascopy-jforex-large-run-2-validation-and-comparison-2026-08-04.md).
-Do not edit raw rows, weaken the validator, impute the anomaly, inspect holdout performance, or
-treat adjudication or repeatability as evidence of profitability.
+adjudication reports, the comparison, frozen lineage plan, and verified canonical decision
+unchanged. Pull the reviewed branch and run only the exact-commit, read-only preflight in the
+[canonical materialization preflight](dukascopy-canonical-materialization-preflight-2026-08-08.md).
+Do not run the production materializer, edit raw rows, weaken the validator, impute the anomaly,
+inspect holdout performance, or treat adjudication or repeatability as evidence of profitability.

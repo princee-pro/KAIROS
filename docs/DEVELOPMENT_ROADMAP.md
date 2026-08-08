@@ -50,11 +50,16 @@
 - ADR-0011 binds canonical-source selection to the already frozen lineage. The first acquisition is
   canonical only because the lineage references it; the second remains byte-identical corroborating
   evidence.
-- The create-once canonical-source decision was produced on Windows, but its byte-level adoption is
-  pending the strict repository verifier because the pre-fix writer translated LF to CRLF. Preserve
-  that private file unchanged. Remaining gates are canonical-decision verification, fail-closed
+- The unchanged create-once canonical-source decision passed read-only verification on 2026-08-08
+  at repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`. Its SHA-256 is
+  `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`, its serialization is
+  `LEGACY_WINDOWS_CRLF_EQUIVALENT`, and all 574 source partitions remain `BYTE_IDENTICAL`.
+  Materialization is authorized, but `performance_research_ready=false`.
+- Remaining gates are the repository-pinned read-only materialization preflight, create-once
   derived materialization and independent validation, regime-coverage review, and sealed-holdout
-  commitment. Performance research remains blocked until all applicable gates pass.
+  commitment. Raw evidence remains immutable, all 52 holdout partitions remain
+  `DO_NOT_READ_OR_MATERIALIZE`, and performance research stays blocked until every applicable gate
+  passes.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

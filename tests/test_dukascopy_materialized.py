@@ -4,7 +4,9 @@ import csv
 import gzip
 import io
 import json
+import os
 import shutil
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -15,6 +17,7 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
+import kairos.data.dukascopy_materialized as materialized_module
 from kairos.data.dukascopy_batch import (
     DukascopyBatchManifestV1,
     DukascopyBatchPartitionV1,
@@ -46,11 +49,13 @@ from kairos.data.dukascopy_materialized import (
     CANONICAL_QUARANTINE_TO_EXCLUSIVE_UTC,
     DukascopyMaterializationInputError,
     DukascopyMaterializationPinsV1,
+    DukascopyMaterializationPreflightV1,
     DukascopyMaterializedDatasetManifestV1,
     DukascopyMaterializedDatasetValidationReportV1,
     DukascopyMaterializedPartitionV1,
     _expected_decision,
     _load_json_contract,
+    _load_source_metadata,
     _parse_decimal,
     _parse_epoch,
     _parse_event_time,
@@ -58,9 +63,11 @@ from kairos.data.dukascopy_materialized import (
     _validate_ticks,
     _verify_lineage_pins,
     _verify_manifest_pins,
+    _verify_preflight_source_metadata,
     _write_manifest,
     _write_quarantined_ticks,
     materialize_dukascopy_canonical_dataset,
+    preflight_dukascopy_canonical_dataset,
     validate_dukascopy_materialized_dataset,
     write_dukascopy_materialized_validation_report,
 )
@@ -72,6 +79,7 @@ QUARANTINED_ROWS = 5_536
 HEX_A = "a" * 64
 HEX_B = "b" * 64
 HEX_C = "c" * 64
+SOURCE_INTERVAL = "20150105_20260105_p7d"
 
 
 @dataclass(frozen=True)
@@ -110,8 +118,8 @@ def _write_json(path: Path, model: object) -> str:
 
 
 def _build_fixture(root: Path) -> Fixture:
-    source = root / "source"
-    source.mkdir()
+    source = root / "raw" / SOURCE_INTERVAL / str(RUN_ID)
+    source.mkdir(parents=True)
     plan = build_dukascopy_acquisition_plan(
         APPROVED_FROM_UTC, APPROVED_TO_EXCLUSIVE_UTC, partition_days=7
     )
@@ -320,7 +328,7 @@ def _build_fixture(root: Path) -> Fixture:
     )
     decision = _expected_decision(provisional)
     decision_path = root / "decision.json"
-    decision_path.write_bytes(canonical_decision_bytes(decision))
+    decision_path.write_bytes(canonical_decision_bytes(decision).replace(b"\n", b"\r\n"))
     pins = provisional.model_copy(
         update={"canonical_decision_file_sha256": sha256_file(decision_path)}
     )
@@ -338,6 +346,731 @@ def _clone_dataset(fixture: Fixture, tmp_path: Path) -> Path:
     destination = tmp_path / "dataset"
     shutil.copytree(fixture.dataset, destination)
     return destination
+
+
+def _git(repository: Path, *arguments: str) -> str:
+    completed = subprocess.run(
+        ["git", "-C", str(repository), *arguments],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return completed.stdout.strip()
+
+
+@pytest.fixture(scope="module")
+def preflight_repository(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, str]:
+    repository = tmp_path_factory.mktemp("dukascopy-preflight-repository")
+    _git(repository, "init", "--quiet")
+    _git(repository, "config", "user.name", "KAIROS Tests")
+    _git(repository, "config", "user.email", "tests@example.invalid")
+    _git(repository, "config", "core.autocrlf", "false")
+    (repository / "tracked.txt").write_text("read-only preflight fixture\n", encoding="utf-8")
+    _git(repository, "add", "tracked.txt")
+    _git(repository, "commit", "--quiet", "-m", "preflight fixture")
+    return repository, _git(repository, "rev-parse", "HEAD")
+
+
+def _run_preflight(
+    fixture: Fixture,
+    repository: Path,
+    commit: str,
+    output: Path,
+    validation_report: Path,
+    *,
+    source: Path | None = None,
+    lineage: Path | None = None,
+    decision: Path | None = None,
+    pins: DukascopyMaterializationPinsV1 | None = None,
+) -> DukascopyMaterializationPreflightV1:
+    active_source = source or fixture.source
+    return preflight_dukascopy_canonical_dataset(
+        repository,
+        commit,
+        active_source.parents[1],
+        active_source,
+        lineage or fixture.lineage,
+        decision or fixture.decision,
+        output,
+        validation_report,
+        pins=pins or fixture.pins,
+    )
+
+
+def _tree_snapshot(root: Path) -> tuple[tuple[str, int, str], ...]:
+    return tuple(
+        (str(path.relative_to(root)), path.stat().st_size, sha256_file(path))
+        for path in sorted(item for item in root.rglob("*") if item.is_file())
+    )
+
+
+def test_preflight_is_read_only_and_never_opens_tick_payloads(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repository, commit = preflight_repository
+    output = tmp_path / "derived" / "dataset"
+    validation_report = tmp_path / "validation" / "independent-validation-report.json"
+    before = _tree_snapshot(fixture.source)
+    original_open = Path.open
+    opened_payloads: list[Path] = []
+
+    def guarded_open(path: Path, *args: Any, **kwargs: Any) -> Any:
+        if path.name == "ticks.csv.gz":
+            opened_payloads.append(path)
+            raise AssertionError(f"preflight opened a tick payload: {path}")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", guarded_open)
+    report = _run_preflight(fixture, repository, commit, output, validation_report)
+    monkeypatch.undo()
+
+    assert report.preflight_passed
+    assert report.repository_commit == commit
+    assert report.repository_clean
+    assert report.canonical_decision_serialization == "LEGACY_WINDOWS_CRLF_EQUIVALENT"
+    assert report.canonical_decision_file_sha256 == fixture.pins.canonical_decision_file_sha256
+    assert report.canonical_batch_run_id == RUN_ID
+    assert report.corroborating_batch_run_id == OTHER_RUN_ID
+    assert report.revision_status == "BYTE_IDENTICAL"
+    assert report.byte_identical_partition_count == 574
+    assert report.source_plan_partition_metadata_count == 574
+    assert report.source_batch_partition_metadata_count == 574
+    assert report.included_partition_count == 522
+    assert report.sealed_holdout_partition_count == 52
+    assert report.quarantined_row_count == 5_536
+    assert report.raw_evidence_action == "PRESERVE_BOTH_UNCHANGED"
+    assert report.holdout_action == "DO_NOT_READ_OR_MATERIALIZE"
+    assert report.source_payload_read is False
+    assert report.holdout_payload_read is False
+    assert report.filesystem_changes_performed is False
+    assert report.materialization_authorized is True
+    assert report.production_materialization_executed is False
+    assert report.separate_materialization_review_required is True
+    assert report.performance_research_ready is False
+    assert not opened_payloads
+    assert not output.exists()
+    assert not validation_report.exists()
+    assert _tree_snapshot(fixture.source) == before
+    assert len(list((fixture.source / "partitions").iterdir())) == 522
+    assert _git(repository, "status", "--porcelain=v1", "--untracked-files=all") == ""
+
+
+@pytest.mark.parametrize(
+    ("expected_commit", "message"),
+    [
+        ("not-a-commit", "lowercase 40-character SHA"),
+        ("0" * 40, "repository HEAD"),
+    ],
+)
+def test_preflight_rejects_invalid_or_wrong_repository_commit_before_inputs(
+    preflight_repository: tuple[Path, str],
+    expected_commit: str,
+    message: str,
+) -> None:
+    repository, _ = preflight_repository
+    unused = Path("unused")
+    with pytest.raises(DukascopyMaterializationInputError, match=message):
+        preflight_dukascopy_canonical_dataset(
+            repository,
+            expected_commit,
+            unused,
+            unused,
+            unused,
+            unused,
+            unused,
+            unused,
+        )
+
+
+def test_preflight_rejects_dirty_or_non_repository(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    dirty = repository / "untracked.txt"
+    dirty.write_text("dirty\n", encoding="utf-8")
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match="repository is not clean"):
+            _run_preflight(
+                fixture,
+                repository,
+                commit,
+                tmp_path / "output",
+                tmp_path / "report.json",
+            )
+    finally:
+        dirty.unlink()
+
+    not_repository = tmp_path / "not-repository"
+    not_repository.mkdir()
+    with pytest.raises(DukascopyMaterializationInputError, match="cannot inspect repository"):
+        _run_preflight(
+            fixture,
+            not_repository,
+            commit,
+            tmp_path / "other-output",
+            tmp_path / "other-report.json",
+        )
+
+
+def test_preflight_requires_exact_repository_root(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    nested = repository / "nested"
+    nested.mkdir()
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match="exact Git worktree"):
+            _run_preflight(
+                fixture,
+                nested,
+                commit,
+                tmp_path / "output",
+                tmp_path / "report.json",
+            )
+    finally:
+        nested.rmdir()
+
+
+@pytest.mark.parametrize(
+    ("set_flag", "clear_flag"),
+    [
+        ("--assume-unchanged", "--no-assume-unchanged"),
+        ("--skip-worktree", "--no-skip-worktree"),
+    ],
+)
+def test_preflight_rejects_hidden_repository_index_flags(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+    set_flag: str,
+    clear_flag: str,
+) -> None:
+    repository, commit = preflight_repository
+    _git(repository, "update-index", set_flag, "tracked.txt")
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match="repository index contains"):
+            _run_preflight(
+                fixture,
+                repository,
+                commit,
+                tmp_path / "output",
+                tmp_path / "report.json",
+            )
+    finally:
+        _git(repository, "update-index", clear_flag, "tracked.txt")
+
+
+@pytest.mark.parametrize("missing_kind", ["lineage", "decision", "batch-manifest", "ticks"])
+def test_preflight_rejects_missing_evidence(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+    missing_kind: str,
+) -> None:
+    repository, commit = preflight_repository
+    source = fixture.source
+    lineage = fixture.lineage
+    decision = fixture.decision
+    if missing_kind == "lineage":
+        lineage = tmp_path / "missing-lineage.json"
+    elif missing_kind == "decision":
+        decision = tmp_path / "missing-decision.json"
+    else:
+        source = tmp_path / "raw" / SOURCE_INTERVAL / str(RUN_ID)
+        shutil.copytree(fixture.source, source)
+        if missing_kind == "batch-manifest":
+            (source / "batch-manifest.json").unlink()
+        else:
+            next((source / "partitions").glob("*/ticks.csv.gz")).unlink()
+    with pytest.raises(DukascopyMaterializationInputError, match=r"missing|cannot resolve"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            tmp_path / "output",
+            tmp_path / "report.json",
+            source=source,
+            lineage=lineage,
+            decision=decision,
+        )
+
+
+@pytest.mark.parametrize("existing_kind", ["output", "validation-report"])
+def test_preflight_rejects_existing_destinations(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+    existing_kind: str,
+) -> None:
+    repository, commit = preflight_repository
+    output = tmp_path / "output"
+    report = tmp_path / "validation-report.json"
+    if existing_kind == "output":
+        output.mkdir()
+    else:
+        report.write_text("existing\n", encoding="utf-8")
+    with pytest.raises(DukascopyMaterializationInputError, match="already exists"):
+        _run_preflight(fixture, repository, commit, output, report)
+
+
+@pytest.mark.parametrize("created_kind", ["output", "validation-report"])
+def test_preflight_rechecks_destination_absence_before_returning(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    created_kind: str,
+) -> None:
+    repository, commit = preflight_repository
+    output = tmp_path / "output"
+    report = tmp_path / "validation-report.json"
+    original_verify = materialized_module._verify_preflight_source_metadata
+
+    def create_destination(*args: Any, **kwargs: Any) -> None:
+        original_verify(*args, **kwargs)
+        if created_kind == "output":
+            output.mkdir()
+        else:
+            report.write_text("concurrent creation\n", encoding="utf-8")
+
+    monkeypatch.setattr(
+        materialized_module, "_verify_preflight_source_metadata", create_destination
+    )
+    with pytest.raises(DukascopyMaterializationInputError, match="already exists"):
+        _run_preflight(fixture, repository, commit, output, report)
+
+
+@pytest.mark.parametrize("destination", ["output", "validation-report"])
+def test_preflight_rejects_raw_and_holdout_destination_paths(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+    destination: str,
+) -> None:
+    repository, commit = preflight_repository
+    output = tmp_path / "output"
+    report = tmp_path / "report.json"
+    if destination == "output":
+        output = fixture.source / "partitions" / "p00522_20250106_20250113" / "derived"
+    else:
+        report = fixture.source / "partitions" / "p00522_20250106_20250113" / "report.json"
+    with pytest.raises(DukascopyMaterializationInputError, match="raw or holdout storage"):
+        _run_preflight(fixture, repository, commit, output, report)
+
+
+def test_preflight_rejects_wrong_batch_name_repository_output_and_raw_evidence(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    wrong_batch = tmp_path / "raw" / SOURCE_INTERVAL / "wrong-batch"
+    shutil.copytree(fixture.source, wrong_batch)
+    with pytest.raises(DukascopyMaterializationInputError, match="pinned interval and UUID"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            tmp_path / "wrong-batch-output",
+            tmp_path / "wrong-batch-report.json",
+            source=wrong_batch,
+        )
+
+    with pytest.raises(DukascopyMaterializationInputError, match="overlaps the repository"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            repository / "derived-output",
+            tmp_path / "repository-report.json",
+        )
+
+    raw_lineage = fixture.source / "lineage-evidence.json"
+    shutil.copyfile(fixture.lineage, raw_lineage)
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match="outside raw storage"):
+            _run_preflight(
+                fixture,
+                repository,
+                commit,
+                tmp_path / "raw-evidence-output",
+                tmp_path / "raw-evidence-report.json",
+                lineage=raw_lineage,
+            )
+    finally:
+        raw_lineage.unlink()
+
+
+def test_preflight_rejects_path_escape_overlap_and_invalid_parent(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    with pytest.raises(DukascopyMaterializationInputError, match="absolute path"):
+        _run_preflight(
+            fixture, repository, commit, Path("relative-output"), tmp_path / "report.json"
+        )
+    traversal = tmp_path / "safe" / ".." / "escaped-output"
+    with pytest.raises(DukascopyMaterializationInputError, match="parent traversal"):
+        _run_preflight(fixture, repository, commit, traversal, tmp_path / "other-report.json")
+    output = tmp_path / "overlap"
+    with pytest.raises(DukascopyMaterializationInputError, match="destinations overlap"):
+        _run_preflight(fixture, repository, commit, output, output / "validation-report.json")
+    blocker = tmp_path / "blocker"
+    blocker.write_text("not a directory\n", encoding="utf-8")
+    with pytest.raises(DukascopyMaterializationInputError, match="not a directory"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            blocker / "dataset",
+            tmp_path / "final-report.json",
+        )
+
+
+def test_preflight_helpers_fail_closed_on_type_resolution_and_git_errors(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    file_path = tmp_path / "file"
+    file_path.write_text("file\n", encoding="utf-8")
+    directory = tmp_path / "directory"
+    directory.mkdir()
+    with pytest.raises(DukascopyMaterializationInputError, match="not a directory"):
+        materialized_module._resolve_existing_path(file_path, "fixture", directory=True)
+    with pytest.raises(DukascopyMaterializationInputError, match="not a file"):
+        materialized_module._resolve_existing_path(directory, "fixture", directory=False)
+
+    original_resolve = Path.resolve
+
+    def failed_resolve(path: Path, strict: bool = False) -> Path:
+        if path == tmp_path:
+            raise OSError("resolution denied")
+        return original_resolve(path, strict=strict)
+
+    monkeypatch.setattr(Path, "resolve", failed_resolve)
+    with pytest.raises(DukascopyMaterializationInputError, match="cannot resolve destination"):
+        materialized_module._resolve_new_destination(tmp_path / "destination", "destination")
+    monkeypatch.undo()
+
+    def failed_git(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        raise OSError("git unavailable")
+
+    monkeypatch.setattr(materialized_module.subprocess, "run", failed_git)
+    with pytest.raises(DukascopyMaterializationInputError, match="cannot inspect repository"):
+        materialized_module._git_read(tmp_path, "status")
+
+
+def test_preflight_rejects_symlink_escape_into_raw_storage(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    safe_root = tmp_path / "safe"
+    safe_root.mkdir()
+    link = safe_root / "escape"
+    try:
+        link.symlink_to(fixture.source.parent, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"directory symlinks are unavailable: {exc}")
+    with pytest.raises(DukascopyMaterializationInputError, match="raw or holdout storage"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            link / "dataset",
+            tmp_path / "report.json",
+        )
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows junction semantics")
+def test_preflight_rejects_junction_escape_into_raw_storage(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    safe_root = tmp_path / "junction-safe"
+    safe_root.mkdir()
+    junction = safe_root / "escape"
+    created = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(junction), str(fixture.source.parent)],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if created.returncode != 0:
+        pytest.skip(f"junction creation is unavailable: {created.stderr.strip()}")
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match="raw or holdout storage"):
+            _run_preflight(
+                fixture,
+                repository,
+                commit,
+                junction / "dataset",
+                tmp_path / "junction-report.json",
+            )
+    finally:
+        junction.rmdir()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows junction semantics")
+def test_preflight_rejects_source_junction_before_payload_access(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repository, commit = preflight_repository
+    source = tmp_path / "raw" / SOURCE_INTERVAL / str(RUN_ID)
+    shutil.copytree(fixture.source, source)
+    included = next(
+        path for path in (source / "partitions").iterdir() if path.name.startswith("p00000_")
+    )
+    holdout = source / "partitions" / "p00522_20250106_20250113"
+    shutil.copytree(included, holdout)
+    shutil.rmtree(included)
+    created = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(included), str(holdout)],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    if created.returncode != 0:
+        pytest.skip(f"junction creation is unavailable: {created.stderr.strip()}")
+
+    original_open = Path.open
+    opened_payloads: list[Path] = []
+
+    def guarded_open(path: Path, *args: Any, **kwargs: Any) -> Any:
+        if path.name == "ticks.csv.gz":
+            opened_payloads.append(path)
+            raise AssertionError(f"preflight opened a tick payload: {path}")
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", guarded_open)
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match="junction"):
+            _run_preflight(
+                fixture,
+                repository,
+                commit,
+                tmp_path / "output",
+                tmp_path / "report.json",
+                source=source,
+            )
+        assert not opened_payloads
+    finally:
+        included.rmdir()
+
+
+def test_preflight_rejects_pinned_contract_and_decision_corruption(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    pin_cases = (
+        ({"lineage_plan_sha256": HEX_A}, "lineage plan file SHA-256"),
+        ({"lineage_contract_sha256": HEX_A}, "lineage contract SHA-256"),
+        ({"canonical_decision_contract_sha256": HEX_A}, "decision contract SHA-256"),
+    )
+    for index, (updates, message) in enumerate(pin_cases):
+        pins = fixture.pins.model_copy(update=updates)
+        with pytest.raises(DukascopyMaterializationInputError, match=message):
+            _run_preflight(
+                fixture,
+                repository,
+                commit,
+                tmp_path / f"pin-output-{index}",
+                tmp_path / f"pin-report-{index}.json",
+                pins=pins,
+            )
+
+    corrupted_decision = tmp_path / "corrupted-decision.json"
+    corrupted_decision.write_bytes(b"not-json\r\n")
+    corrupted_pins = fixture.pins.model_copy(
+        update={"canonical_decision_file_sha256": sha256_file(corrupted_decision)}
+    )
+    with pytest.raises(DukascopyMaterializationInputError, match="not the exact canonical"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            tmp_path / "corrupt-output",
+            tmp_path / "corrupt-report.json",
+            decision=corrupted_decision,
+            pins=corrupted_pins,
+        )
+
+
+def test_preflight_rejects_wrong_decision_hash_and_serialization(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    wrong_hash_pins = fixture.pins.model_copy(update={"canonical_decision_file_sha256": HEX_A})
+    with pytest.raises(DukascopyMaterializationInputError, match="decision file SHA-256"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            tmp_path / "wrong-hash-output",
+            tmp_path / "wrong-hash-report.json",
+            pins=wrong_hash_pins,
+        )
+
+    lf_decision = tmp_path / "canonical-lf-decision.json"
+    lf_decision.write_bytes(fixture.decision.read_bytes().replace(b"\r\n", b"\n"))
+    lf_pins = fixture.pins.model_copy(
+        update={"canonical_decision_file_sha256": sha256_file(lf_decision)}
+    )
+    with pytest.raises(DukascopyMaterializationInputError, match="serialization"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            tmp_path / "lf-output",
+            tmp_path / "lf-report.json",
+            decision=lf_decision,
+            pins=lf_pins,
+        )
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        (lambda d: d.update(source_partition_count=573), "approved partition counts"),
+        (lambda d: d.update(included_partition_count=521), "approved partition counts"),
+        (lambda d: d.update(sealed_holdout_partition_count=53), "approved partition counts"),
+        (
+            lambda d: d["quarantine_transform"].update(excluded_row_count=5535),
+            "partition exclusion count",
+        ),
+    ],
+)
+def test_preflight_rejects_incorrect_lineage_counts(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+    mutation: Callable[[dict[str, Any]], None],
+    message: str,
+) -> None:
+    repository, commit = preflight_repository
+    document = json.loads(fixture.lineage.read_text(encoding="utf-8"))
+    mutation(document)
+    changed_lineage = tmp_path / "changed-lineage.json"
+    changed_lineage.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    pins = fixture.pins.model_copy(update={"lineage_plan_sha256": sha256_file(changed_lineage)})
+    with pytest.raises(DukascopyMaterializationInputError, match=message):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            tmp_path / "output",
+            tmp_path / "report.json",
+            lineage=changed_lineage,
+            pins=pins,
+        )
+
+
+def test_preflight_rejects_incorrect_quarantine_pin(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    pins = fixture.pins.model_copy(update={"quarantined_row_count": 5_535})
+    with pytest.raises(DukascopyMaterializationInputError, match="quarantine row count"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            tmp_path / "output",
+            tmp_path / "report.json",
+            pins=pins,
+        )
+
+
+def test_preflight_metadata_count_and_holdout_substitution_fail_before_path_resolution(
+    fixture: Fixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lineage = DukascopyDerivedLineagePlanV1.model_validate_json(fixture.lineage.read_text())
+    plan_by_index, batch_by_index = _load_source_metadata(fixture.source, lineage, fixture.pins)
+    incomplete_plan = dict(plan_by_index)
+    incomplete_plan.pop(EXPECTED_SOURCE_PARTITIONS - 1)
+    with pytest.raises(DukascopyMaterializationInputError, match="574 metadata entries"):
+        _verify_preflight_source_metadata(fixture.source, lineage, incomplete_plan, batch_by_index)
+
+    incomplete_lineage = lineage.model_copy(update={"partitions": lineage.partitions[:-1]})
+    with pytest.raises(DukascopyMaterializationInputError, match="exactly 522 partitions"):
+        _verify_preflight_source_metadata(
+            fixture.source, incomplete_lineage, plan_by_index, batch_by_index
+        )
+
+    with pytest.raises(DukascopyMaterializationInputError, match="source plan file changed"):
+        _load_source_metadata(
+            fixture.source,
+            lineage,
+            fixture.pins.model_copy(update={"source_plan_file_sha256": HEX_A}),
+        )
+    with pytest.raises(DukascopyMaterializationInputError, match="batch manifest changed"):
+        _load_source_metadata(
+            fixture.source,
+            lineage,
+            fixture.pins.model_copy(update={"source_batch_manifest_sha256": HEX_A}),
+        )
+
+    document = lineage.model_dump(mode="json", exclude_computed_fields=True)
+    holdout = plan_by_index[EXPECTED_INCLUDED_PARTITIONS]
+    document["partitions"][0]["source_ticks_path"] = (
+        f"partitions/{holdout.partition_id}/ticks.csv.gz"
+    )
+    substituted = DukascopyDerivedLineagePlanV1.model_validate(document)
+
+    def forbidden_safe_path(root: Path, relative: str) -> Path:
+        raise AssertionError(f"unsafe path resolution was attempted: {root} / {relative}")
+
+    monkeypatch.setattr(materialized_module, "_safe_path", forbidden_safe_path)
+    with pytest.raises(DukascopyMaterializationInputError, match="source metadata mismatch"):
+        _verify_preflight_source_metadata(
+            fixture.source, substituted, plan_by_index, batch_by_index
+        )
+
+
+def test_preflight_rejects_changed_included_tick_size(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    source = tmp_path / "raw" / SOURCE_INTERVAL / str(RUN_ID)
+    shutil.copytree(fixture.source, source)
+    ticks = next((source / "partitions").glob("*/ticks.csv.gz"))
+    ticks.write_bytes(ticks.read_bytes() + b"changed")
+    with pytest.raises(DukascopyMaterializationInputError, match="tick size changed"):
+        _run_preflight(
+            fixture,
+            repository,
+            commit,
+            tmp_path / "output",
+            tmp_path / "report.json",
+            source=source,
+        )
 
 
 def test_materializes_exact_scope_and_keeps_holdout_unread(fixture: Fixture) -> None:
@@ -364,7 +1097,10 @@ def test_source_paths_fail_closed(fixture: Fixture, tmp_path: Path) -> None:
     ticks = next((source / "partitions").glob("*/ticks.csv.gz"))
     target = next(path for path in (source / "partitions").glob("*/ticks.csv.gz") if path != ticks)
     ticks.unlink()
-    ticks.symlink_to(target)
+    try:
+        ticks.symlink_to(target)
+    except OSError as exc:
+        pytest.skip(f"file symlinks are unavailable: {exc}")
     with pytest.raises(DukascopyMaterializationInputError, match="symbolic link"):
         materialize_dukascopy_canonical_dataset(
             source, fixture.lineage, fixture.decision, tmp_path / "output", pins=fixture.pins
@@ -432,7 +1168,10 @@ def test_validator_rejects_count_and_symlink(fixture: Fixture, tmp_path: Path) -
     report = validate_dukascopy_materialized_dataset(dataset, pins=fixture.pins)
     assert any(item.startswith("CALLBACK_COUNT_MISMATCH") for item in report.findings)
     ticks.unlink()
-    ticks.symlink_to(manifest_path)
+    try:
+        ticks.symlink_to(manifest_path)
+    except OSError as exc:
+        pytest.skip(f"file symlinks are unavailable: {exc}")
     report = validate_dukascopy_materialized_dataset(dataset, pins=fixture.pins)
     assert "PARTITION_FILE_SET_MISMATCH" in report.findings
     assert any(item.startswith("TICKS_FILE_MISSING") for item in report.findings)

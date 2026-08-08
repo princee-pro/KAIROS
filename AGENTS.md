@@ -43,9 +43,14 @@ without valid out-of-sample evidence.
   authorized the same 5,536-row derived exclusion while keeping the raw batch failed. The
   quarantine-aware comparison passed: all 574 provider payloads were byte-identical, with zero
   revisions and zero findings. ADR-0011 binds the first batch as canonical only because the frozen
-  lineage already references it; the second batch remains immutable independent corroboration.
-  No derived ticks have been materialized. Performance research remains blocked on canonical
-  materialization, regime coverage, and the sealed-holdout commitment.
+  lineage already references it; the second batch remains immutable independent corroboration. On
+  2026-08-08 the unchanged private canonical-source decision passed read-only verification at
+  repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`; its SHA-256 is
+  `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`, its
+  serialization is `LEGACY_WINDOWS_CRLF_EQUIVALENT`, and all 574 partitions remain
+  `BYTE_IDENTICAL`. Materialization is authorized, raw evidence remains immutable, and the holdout
+  remains `DO_NOT_READ_OR_MATERIALIZE`. No derived ticks have been materialized and
+  `performance_research_ready` remains false.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -81,11 +86,11 @@ npm run build
 
 Preserve both full batches, both failed raw validation reports, both passed adjudication reports,
 the adjudicated comparison, three targeted anomaly observations, frozen lineage plan, storage
-route, and unchanged Java exporter. Run only the create-once ADR-0011 canonical-source selector
-against the frozen comparison and lineage evidence. After that decision passes, implement a
-create-once canonical derived-data materializer that reads only the 522 lineage-authorized
-partitions, excludes exactly the registered 5,536 rows, and never reads or materializes any of the
-52 final-holdout partitions. Keep the final holdout sealed. Do not start another acquisition,
-weaken raw validation, edit or delete raw evidence, impute the bad interval, fit or tune a strategy,
-implement Checkpoint 0.5 services, open the final holdout, or promote a model without a separate
-reviewed decision.
+route, unchanged Java exporter, and verified canonical decision. Review the proposed production
+paths and run only the repository-pinned, read-only materialization preflight on the authorized
+host. It must not open tick payloads or create, rename, delete, overwrite, or materialize anything.
+After its output is independently reviewed, production materialization still requires a separate
+authorization. Keep all 52 final-holdout partitions sealed. Do not start another acquisition, run
+JForex, weaken raw validation, edit or delete raw evidence, impute the bad interval, fit or tune a
+strategy, run the production materializer, implement Checkpoint 0.5 services, open the final
+holdout, or promote a model without a separate reviewed decision.

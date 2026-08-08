@@ -36,6 +36,8 @@ This repository currently contains:
   without weakening or rewriting the failed raw evidence;
 - create-once logical lineage for the authorized exclusion, with development, pre-holdout, and
   sealed-holdout roles enforced before any derived tick materialization;
+- read-only verification of the create-once canonical-source decision plus a repository-pinned,
+  destination-safe materialization preflight that never opens tick payloads;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -274,11 +276,21 @@ the [`comparison record`](docs/data-sources/dukascopy-jforex-adjudicated-compari
 
 Under [`ADR-0011`](docs/adr/0011-byte-identical-canonical-source-selection.md), the first
 acquisition is canonical only because the frozen lineage already references it; the second remains
-immutable byte-identical corroborating evidence. A create-once canonical-source decision was produced on Windows before the writer's newline
-portability fix. Preserve that private file unchanged; the next external action is to verify it as
-an exact legacy CRLF representation of the frozen canonical decision. Performance research remains
-blocked until a canonical derived dataset is materialized and independently validated, regime
-coverage is reviewed, and the holdout commitment is frozen. The 52-week final holdout remains sealed.
+immutable byte-identical corroborating evidence. On 2026-08-08 the unchanged private decision
+passed read-only verification at commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`: its SHA-256 is
+`69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`, its serialization is
+`LEGACY_WINDOWS_CRLF_EQUIVALENT`, and all 574 partitions remain `BYTE_IDENTICAL`. The canonical
+batch is `a050ef31-1133-4afe-b833-aecfc0cb6a1a`; the corroborating batch is
+`ea2f9510-7f20-4c6a-b3f7-c5c04c499685`. Raw evidence remains immutable, the holdout remains
+`DO_NOT_READ_OR_MATERIALIZE`, materialization is authorized, and `performance_research_ready`
+remains `false`.
+
+The next external action is only the read-only, exact-commit materialization preflight documented
+in the
+[`canonical materialization preflight`](docs/data-sources/dukascopy-canonical-materialization-preflight-2026-08-08.md).
+Production materialization was not run. Performance research remains blocked until a canonical
+derived dataset is materialized and independently validated, regime coverage is reviewed, and the
+holdout commitment is frozen. The 52-week final holdout remains sealed.
 Checkpoint 0.5 remains locked; data acquisition and reproducibility do not establish a trading
 edge. The approved interval, capacity, evidence, and holdout roles are recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

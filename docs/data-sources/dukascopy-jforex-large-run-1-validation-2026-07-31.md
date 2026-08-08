@@ -11,9 +11,10 @@ Do not delete, edit, rename, or overwrite the first batch. Do not start performa
 open the sealed holdout. The checked-in adjudicator passed locally against the unchanged full batch
 and frozen validation report. The create-once logical lineage plan subsequently passed independent
 reconciliation; this does not change the raw failure or create a physical derived dataset. The
-second full acquisition and its adjudication are now complete. The next gate is the fail-closed,
-quarantine-aware revision comparison recorded in the
-[second-run validation record](dukascopy-jforex-large-run-2-validation-and-comparison-2026-08-04.md).
+second full acquisition, its adjudication, and the quarantine-aware revision comparison subsequently
+passed their applicable gates. The ADR-0011 canonical-source decision also passed read-only
+verification on 2026-08-08. These later results do not change this raw failure or authorize
+performance research.
 
 ## Full acquisition evidence
 
@@ -92,9 +93,9 @@ acquisition, materialize derived ticks, inspect final-holdout performance, or va
 
 ## Remaining gates
 
-1. Compare all 574 immutable partitions from the two adjudicated acquisitions byte-by-byte and
-   row-by-row where bytes differ.
-2. Select a canonical source and materialize a fully hashed derived dataset only after comparison.
+1. Run the exact-commit, read-only canonical materialization preflight.
+2. Materialize and independently validate a fully hashed 522-partition derived dataset only after a
+   separate reviewed authorization.
 3. Review regime coverage with the exclusion visible as missing coverage.
 4. Freeze the sealed-holdout commitment and keep all 52 weeks sealed until the separately approved
    final evaluation.

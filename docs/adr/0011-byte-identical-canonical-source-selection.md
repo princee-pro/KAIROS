@@ -38,6 +38,25 @@ it may be adopted only when a verifier rebuilds the expected decision from the f
 and lineage inputs and proves the existing bytes are exactly the CRLF transform of those canonical
 bytes. Its original file SHA-256 remains the recorded evidence hash.
 
+## Verification record — 2026-08-08
+
+The unchanged private decision passed the strict read-only verifier on the authorized Windows host
+using repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`.
+
+- Decision SHA-256:
+  `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`.
+- Serialization: `LEGACY_WINDOWS_CRLF_EQUIVALENT`.
+- Canonical batch: `a050ef31-1133-4afe-b833-aecfc0cb6a1a`.
+- Corroborating batch: `ea2f9510-7f20-4c6a-b3f7-c5c04c499685`.
+- Revision result: all 574 partitions remain `BYTE_IDENTICAL`.
+- Raw evidence: `PRESERVE_BOTH_UNCHANGED`.
+- Holdout: `DO_NOT_READ_OR_MATERIALIZE`.
+- Materialization authorized: `true`.
+- Performance research ready: `false`.
+
+Verification was read-only and left the decision file unchanged. It closes only the canonical-source
+gate; no derived dataset exists as a result of this verification.
+
 ## Consequences
 
 - Canonical selection is deterministic and auditably bound to the comparison and lineage hashes.

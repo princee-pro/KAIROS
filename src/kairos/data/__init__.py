@@ -66,10 +66,12 @@ from kairos.data.dukascopy_jforex import (
 from kairos.data.dukascopy_materialized import (
     DukascopyMaterializationInputError,
     DukascopyMaterializationPinsV1,
+    DukascopyMaterializationPreflightV1,
     DukascopyMaterializedDatasetManifestV1,
     DukascopyMaterializedDatasetValidationReportV1,
     DukascopyMaterializedPartitionV1,
     materialize_dukascopy_canonical_dataset,
+    preflight_dukascopy_canonical_dataset,
     validate_dukascopy_materialized_dataset,
     write_dukascopy_materialized_validation_report,
 )
@@ -153,6 +155,7 @@ __all__ = [
     "DukascopyKnownAnomalyV1",
     "DukascopyMaterializationInputError",
     "DukascopyMaterializationPinsV1",
+    "DukascopyMaterializationPreflightV1",
     "DukascopyMaterializedDatasetManifestV1",
     "DukascopyMaterializedDatasetValidationReportV1",
     "DukascopyMaterializedPartitionV1",
@@ -212,6 +215,7 @@ __all__ = [
     "materialize_dukascopy_canonical_dataset",
     "parse_event",
     "parse_event_json",
+    "preflight_dukascopy_canonical_dataset",
     "sha256_file",
     "validate_dukascopy_batch",
     "validate_dukascopy_evidence",

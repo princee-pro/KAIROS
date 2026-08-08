@@ -33,11 +33,29 @@ existing ADR-0010 chain. The right run remains immutable corroborating evidence.
 final holdout remains unavailable to development, tuning, strategy selection, charting, return
 inspection, and derived materialization.
 
+## Canonical-source verification — 2026-08-08
+
+The unchanged private canonical-source decision passed read-only verification on the authorized
+Windows host using repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`.
+
+| Check | Verified result |
+| --- | --- |
+| Decision SHA-256 | `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863` |
+| Serialization | `LEGACY_WINDOWS_CRLF_EQUIVALENT` |
+| Canonical batch | `a050ef31-1133-4afe-b833-aecfc0cb6a1a` |
+| Corroborating batch | `ea2f9510-7f20-4c6a-b3f7-c5c04c499685` |
+| Revision result | `574/574 BYTE_IDENTICAL` |
+| Decision file | Unchanged |
+| Raw evidence | `PRESERVE_BOTH_UNCHANGED` |
+| Holdout | `DO_NOT_READ_OR_MATERIALIZE` |
+| Materialization authorized | `true` |
+| Performance research ready | `false` |
+
+This closes only the canonical-source gate. No payload was materialized or holdout payload opened.
+
 ## Remaining gates
 
-1. Verify the already-created private Windows canonical-source decision against the frozen
-   comparison and lineage inputs. Accept only exact canonical LF bytes or their exact legacy CRLF
-   equivalent; do not rewrite the evidence file.
+1. Run the exact-commit, read-only materialization preflight and preserve its stdout for review.
 2. Materialize only the 522 pre-holdout lineage partitions, applying exactly the approved 5,536-row
    half-open exclusion and verifying every source hash before use.
 3. Validate the derived manifest and prove that no holdout partition or row was read into the

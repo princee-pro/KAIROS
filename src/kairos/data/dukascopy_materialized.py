@@ -7,7 +7,10 @@ import gzip
 import hashlib
 import io
 import json
+import os
+import re
 import shutil
+import subprocess
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path, PurePosixPath
@@ -40,6 +43,7 @@ from kairos.data.dukascopy_derived import (
     EXPECTED_PRE_HOLDOUT_PARTITIONS,
     EXPECTED_SOURCE_PARTITIONS,
     HOLDOUT_FROM_UTC,
+    DukascopyDerivedLineageInputError,
     DukascopyDerivedLineagePlanV1,
     DukascopyDerivedPartitionAction,
     DukascopyDerivedPartitionLineageV1,
@@ -77,6 +81,8 @@ CANONICAL_QUARANTINED_ROW_COUNT = 5_536
 CANONICAL_SOURCE_BATCH_CALLBACK_COUNT = 304_218_623
 CANONICAL_INCLUDED_SOURCE_CALLBACK_COUNT = 280_876_339
 CANONICAL_DERIVED_CALLBACK_COUNT = 280_870_803
+CANONICAL_DECISION_SERIALIZATION = "LEGACY_WINDOWS_CRLF_EQUIVALENT"
+CANONICAL_BATCH_INTERVAL_DIRECTORY = "20150105_20260105_p7d"
 
 
 class DukascopyMaterializationInputError(ValueError):
@@ -326,6 +332,44 @@ class DukascopyMaterializedDatasetValidationReportV1(StrictContract):
         return self
 
 
+class DukascopyMaterializationPreflightV1(StrictContract):
+    """Read-only proof that the pinned production inputs and destinations are safe."""
+
+    schema_version: Literal["dukascopy_materialization_preflight.v1"] = (
+        "dukascopy_materialization_preflight.v1"
+    )
+    preflight_passed: Literal[True] = True
+    repository_commit: str = Field(pattern=r"^[0-9a-f]{40}$")
+    repository_clean: Literal[True] = True
+    canonical_decision_file_sha256: str = Field(pattern=SHA256_PATTERN)
+    canonical_decision_serialization: Literal["LEGACY_WINDOWS_CRLF_EQUIVALENT"]
+    canonical_batch_run_id: UUID
+    corroborating_batch_run_id: UUID
+    revision_status: Literal["BYTE_IDENTICAL"] = "BYTE_IDENTICAL"
+    byte_identical_partition_count: Literal[574] = 574
+    source_plan_partition_metadata_count: Literal[574] = 574
+    source_batch_partition_metadata_count: Literal[574] = 574
+    included_partition_count: Literal[522] = 522
+    sealed_holdout_partition_count: Literal[52] = 52
+    quarantined_row_count: Literal[5536] = 5536
+    repository_root: str
+    raw_acquisition_root: str
+    canonical_batch_directory: str
+    lineage_plan: str
+    canonical_decision: str
+    derived_dataset_destination: str
+    independent_validation_report_destination: str
+    raw_evidence_action: Literal["PRESERVE_BOTH_UNCHANGED"] = "PRESERVE_BOTH_UNCHANGED"
+    holdout_action: Literal["DO_NOT_READ_OR_MATERIALIZE"] = "DO_NOT_READ_OR_MATERIALIZE"
+    source_payload_read: Literal[False] = False
+    holdout_payload_read: Literal[False] = False
+    filesystem_changes_performed: Literal[False] = False
+    materialization_authorized: Literal[True] = True
+    production_materialization_executed: Literal[False] = False
+    separate_materialization_review_required: Literal[True] = True
+    performance_research_ready: Literal[False] = False
+
+
 def _expected_decision(pins: DukascopyMaterializationPinsV1) -> DukascopyCanonicalSourceDecisionV1:
     return DukascopyCanonicalSourceDecisionV1(
         canonical_batch_run_id=pins.canonical_batch_run_id,
@@ -436,9 +480,9 @@ def _safe_path(root: Path, relative: str) -> Path:
     current = root
     for part in posix_path.parts:
         current /= part
-        if current.is_symlink():
+        if current.is_symlink() or current.is_junction():
             raise DukascopyMaterializationInputError(
-                f"source path contains a symbolic link: {relative}"
+                f"source path contains a symbolic link or junction: {relative}"
             )
     try:
         resolved_root = root.resolve(strict=True)
@@ -516,6 +560,303 @@ def _load_source_metadata(
                 f"source metadata mismatch for partition {index}"
             )
     return plan_by_index, batch_by_index
+
+
+def _git_read(repository_root: Path, *arguments: str) -> str:
+    environment = os.environ.copy()
+    environment["GIT_OPTIONAL_LOCKS"] = "0"
+    command = [
+        "git",
+        "--no-optional-locks",
+        "-c",
+        "core.fsmonitor=false",
+        "-C",
+        str(repository_root),
+        *arguments,
+    ]
+    try:
+        completed = subprocess.run(
+            command,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="strict",
+            env=environment,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError, UnicodeError) as exc:
+        raise DukascopyMaterializationInputError(f"cannot inspect repository: {exc}") from exc
+    if completed.returncode != 0:
+        detail = completed.stderr.strip() or "git command failed"
+        raise DukascopyMaterializationInputError(f"cannot inspect repository: {detail}")
+    return completed.stdout.rstrip("\r\n")
+
+
+def _require_absolute_path(path: Path, label: str) -> None:
+    if not path.is_absolute() or ".." in path.parts:
+        raise DukascopyMaterializationInputError(
+            f"{label} must be an absolute path without parent traversal"
+        )
+
+
+def _resolve_existing_path(path: Path, label: str, *, directory: bool) -> Path:
+    _require_absolute_path(path, label)
+    try:
+        resolved = path.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise DukascopyMaterializationInputError(f"required {label} is missing: {exc}") from exc
+    valid = resolved.is_dir() if directory else resolved.is_file()
+    if not valid:
+        expected = "directory" if directory else "file"
+        raise DukascopyMaterializationInputError(f"required {label} is not a {expected}")
+    return resolved
+
+
+def _resolve_new_destination(path: Path, label: str) -> Path:
+    _require_absolute_path(path, label)
+    if os.path.lexists(path):
+        raise DukascopyMaterializationInputError(f"{label} already exists; refusing overwrite")
+    ancestor = path.parent
+    while not os.path.lexists(ancestor):
+        if ancestor == ancestor.parent:
+            raise DukascopyMaterializationInputError(
+                f"cannot resolve an existing parent for {label}"
+            )
+        ancestor = ancestor.parent
+    try:
+        resolved_ancestor = ancestor.resolve(strict=True)
+        resolved = path.resolve(strict=False)
+    except (OSError, RuntimeError) as exc:
+        raise DukascopyMaterializationInputError(f"cannot resolve {label}: {exc}") from exc
+    if not resolved_ancestor.is_dir():
+        raise DukascopyMaterializationInputError(f"existing parent for {label} is not a directory")
+    return resolved
+
+
+def _paths_overlap(left: Path, right: Path) -> bool:
+    return left == right or left.is_relative_to(right) or right.is_relative_to(left)
+
+
+def _verify_preflight_source_metadata(
+    batch_directory: Path,
+    lineage: DukascopyDerivedLineagePlanV1,
+    plan_by_index: dict[int, DukascopyPartitionPlanV1],
+    batch_by_index: dict[int, DukascopyBatchPartitionV1],
+) -> None:
+    source_indices = set(range(EXPECTED_SOURCE_PARTITIONS))
+    included_indices = set(range(EXPECTED_INCLUDED_PARTITIONS))
+    holdout_indices = set(range(EXPECTED_INCLUDED_PARTITIONS, EXPECTED_SOURCE_PARTITIONS))
+    actual_included = {item.partition_index for item in lineage.partitions}
+    if set(plan_by_index) != source_indices or set(batch_by_index) != source_indices:
+        raise DukascopyMaterializationInputError(
+            "source plan and batch must each contain exactly 574 metadata entries"
+        )
+    if actual_included != included_indices or source_indices - actual_included != holdout_indices:
+        raise DukascopyMaterializationInputError(
+            "lineage must include exactly 522 partitions and seal exactly 52 holdout partitions"
+        )
+
+    for partition in lineage.partitions:
+        planned = plan_by_index[partition.partition_index]
+        summary = batch_by_index[partition.partition_index]
+        expected_prefix = f"partitions/{partition.partition_id}"
+        if (
+            planned.partition_id != partition.partition_id
+            or planned.requested_from_utc != partition.requested_from_utc
+            or planned.requested_to_exclusive_utc != partition.requested_to_exclusive_utc
+            or summary.partition_id != partition.partition_id
+            or partition.source_ticks_path != f"{expected_prefix}/ticks.csv.gz"
+            or partition.source_manifest_path != f"{expected_prefix}/partition-manifest.json"
+            or summary.ticks_path != partition.source_ticks_path
+            or summary.manifest_path != partition.source_manifest_path
+            or summary.ticks_size_bytes != partition.source_ticks_size_bytes
+            or summary.ticks_sha256 != partition.source_ticks_sha256
+            or summary.partition_manifest_sha256 != partition.source_manifest_sha256
+            or summary.callback_count != partition.source_callback_count
+            or partition.requested_from_utc >= lineage.holdout_from_utc
+        ):
+            raise DukascopyMaterializationInputError(
+                f"included source metadata mismatch for partition {partition.partition_index}"
+            )
+        ticks = _safe_path(batch_directory, partition.source_ticks_path)
+        _safe_path(batch_directory, partition.source_manifest_path)
+        if ticks.stat().st_size != partition.source_ticks_size_bytes:
+            raise DukascopyMaterializationInputError(
+                f"included source tick size changed for {partition.partition_id}"
+            )
+
+
+def _verify_repository_state(
+    repository_root: Path, expected_repository_commit: str
+) -> tuple[Path, str]:
+    if re.fullmatch(r"[0-9a-f]{40}", expected_repository_commit) is None:
+        raise DukascopyMaterializationInputError(
+            "expected repository commit must be an exact lowercase 40-character SHA"
+        )
+    resolved_repository = _resolve_existing_path(repository_root, "repository root", directory=True)
+    top_level_text = _git_read(resolved_repository, "rev-parse", "--show-toplevel")
+    try:
+        top_level = Path(top_level_text).resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise DukascopyMaterializationInputError(
+            f"cannot resolve repository top level: {exc}"
+        ) from exc
+    if top_level != resolved_repository:
+        raise DukascopyMaterializationInputError(
+            "repository root must be the exact Git worktree top level"
+        )
+    actual_commit = _git_read(resolved_repository, "rev-parse", "HEAD")
+    if actual_commit != expected_repository_commit:
+        raise DukascopyMaterializationInputError(
+            f"repository HEAD is {actual_commit}; expected {expected_repository_commit}"
+        )
+    index_entries = _git_read(resolved_repository, "ls-files", "-v", "-z")
+    for entry in index_entries.split("\0"):
+        if not entry:
+            continue
+        if len(entry) < 3 or entry[1] != " ":
+            raise DukascopyMaterializationInputError(
+                "cannot verify repository index flags from git ls-files"
+            )
+        if entry[0] == "S" or entry[0].islower():
+            raise DukascopyMaterializationInputError(
+                "repository index contains assume-unchanged or skip-worktree entries"
+            )
+    status = _git_read(
+        resolved_repository,
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all",
+    )
+    if status:
+        raise DukascopyMaterializationInputError("repository is not clean")
+    return resolved_repository, actual_commit
+
+
+def preflight_dukascopy_canonical_dataset(
+    repository_root: Path,
+    expected_repository_commit: str,
+    raw_acquisition_root: Path,
+    batch_directory: Path,
+    lineage_plan_path: Path,
+    canonical_decision_path: Path,
+    output_directory: Path,
+    validation_report_path: Path,
+    *,
+    pins: DukascopyMaterializationPinsV1 | None = None,
+) -> DukascopyMaterializationPreflightV1:
+    """Verify pinned metadata and physical paths without opening any tick payload."""
+
+    resolved_repository, repository_commit = _verify_repository_state(
+        repository_root, expected_repository_commit
+    )
+    active_pins = pins or DukascopyMaterializationPinsV1()
+    resolved_raw_root = _resolve_existing_path(
+        raw_acquisition_root, "raw acquisition root", directory=True
+    )
+    resolved_batch = _resolve_existing_path(
+        batch_directory, "canonical batch directory", directory=True
+    )
+    expected_batch = (
+        resolved_raw_root
+        / CANONICAL_BATCH_INTERVAL_DIRECTORY
+        / str(active_pins.canonical_batch_run_id)
+    )
+    if resolved_batch != expected_batch:
+        raise DukascopyMaterializationInputError(
+            "canonical batch directory is not the pinned interval and UUID under the raw "
+            "acquisition root"
+        )
+
+    resolved_output = _resolve_new_destination(output_directory, "derived dataset destination")
+    resolved_validation = _resolve_new_destination(
+        validation_report_path, "independent validation report destination"
+    )
+    for destination, label in (
+        (resolved_output, "derived dataset destination"),
+        (resolved_validation, "independent validation report destination"),
+    ):
+        if _paths_overlap(destination, resolved_raw_root):
+            raise DukascopyMaterializationInputError(f"{label} overlaps raw or holdout storage")
+        if _paths_overlap(destination, resolved_repository):
+            raise DukascopyMaterializationInputError(f"{label} overlaps the repository")
+    if _paths_overlap(resolved_output, resolved_validation):
+        raise DukascopyMaterializationInputError(
+            "derived dataset and independent validation report destinations overlap"
+        )
+
+    resolved_lineage = _resolve_existing_path(lineage_plan_path, "lineage plan", directory=False)
+    resolved_decision = _resolve_existing_path(
+        canonical_decision_path, "canonical decision", directory=False
+    )
+    for evidence, label in (
+        (resolved_lineage, "lineage plan"),
+        (resolved_decision, "canonical decision"),
+    ):
+        if evidence.is_relative_to(resolved_raw_root):
+            raise DukascopyMaterializationInputError(f"{label} must remain outside raw storage")
+
+    if sha256_file(resolved_lineage) != active_pins.lineage_plan_sha256:
+        raise DukascopyMaterializationInputError("lineage plan file SHA-256 differs from the pin")
+    try:
+        lineage = load_dukascopy_derived_lineage_plan(resolved_lineage)
+    except DukascopyDerivedLineageInputError as exc:
+        raise DukascopyMaterializationInputError(str(exc)) from exc
+    if lineage.lineage_contract_sha256 != active_pins.lineage_contract_sha256:
+        raise DukascopyMaterializationInputError("lineage contract SHA-256 differs from the pin")
+    if lineage.source_batch_run_id != active_pins.canonical_batch_run_id:
+        raise DukascopyMaterializationInputError("lineage is not bound to the canonical batch")
+    _verify_lineage_pins(lineage, active_pins)
+
+    expected_decision = _expected_decision(active_pins)
+    if expected_decision.decision_contract_sha256 != (
+        active_pins.canonical_decision_contract_sha256
+    ):
+        raise DukascopyMaterializationInputError(
+            "canonical decision contract SHA-256 differs from the pin"
+        )
+    try:
+        serialization, decision_sha256 = verify_dukascopy_canonical_source_decision(
+            resolved_decision, expected_decision
+        )
+    except DukascopyCanonicalSelectionInputError as exc:
+        raise DukascopyMaterializationInputError(str(exc)) from exc
+    if serialization != CANONICAL_DECISION_SERIALIZATION:
+        raise DukascopyMaterializationInputError(
+            "canonical decision serialization is not LEGACY_WINDOWS_CRLF_EQUIVALENT"
+        )
+    if decision_sha256 != active_pins.canonical_decision_file_sha256:
+        raise DukascopyMaterializationInputError(
+            "canonical decision file SHA-256 differs from the pin"
+        )
+
+    plan_by_index, batch_by_index = _load_source_metadata(resolved_batch, lineage, active_pins)
+    _verify_preflight_source_metadata(resolved_batch, lineage, plan_by_index, batch_by_index)
+    _verify_repository_state(resolved_repository, expected_repository_commit)
+    final_output = _resolve_new_destination(output_directory, "derived dataset destination")
+    final_validation = _resolve_new_destination(
+        validation_report_path, "independent validation report destination"
+    )
+    if final_output != resolved_output or final_validation != resolved_validation:
+        raise DukascopyMaterializationInputError(
+            "destination physical path changed while the preflight was running"
+        )
+
+    return DukascopyMaterializationPreflightV1(
+        repository_commit=repository_commit,
+        canonical_decision_file_sha256=decision_sha256,
+        canonical_decision_serialization=serialization,
+        canonical_batch_run_id=active_pins.canonical_batch_run_id,
+        corroborating_batch_run_id=active_pins.corroborating_batch_run_id,
+        repository_root=str(resolved_repository),
+        raw_acquisition_root=str(resolved_raw_root),
+        canonical_batch_directory=str(resolved_batch),
+        lineage_plan=str(resolved_lineage),
+        canonical_decision=str(resolved_decision),
+        derived_dataset_destination=str(resolved_output),
+        independent_validation_report_destination=str(resolved_validation),
+    )
 
 
 def _verify_source_partition(

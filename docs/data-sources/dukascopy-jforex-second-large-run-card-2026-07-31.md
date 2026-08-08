@@ -192,5 +192,6 @@ prevent Windows sleep. The exporter must stop itself. Afterward, provide the fin
 screenshot and new UUID; do not inspect holdout prices or upload the full private raw batch.
 
 The second batch completed and independently reproduced the exact registered raw anomaly. Its
-adjudication passed. Partition-by-partition revision comparison remains required before
-canonical-source selection or materialization can be considered.
+adjudication passed. At issuance, partition-by-partition revision comparison was still required.
+That comparison and the later canonical-source verification subsequently passed; this historical
+run card does not authorize materialization or performance research.
