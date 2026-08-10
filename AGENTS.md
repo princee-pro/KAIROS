@@ -86,11 +86,13 @@ npm run build
 
 Preserve both full batches, both failed raw validation reports, both passed adjudication reports,
 the adjudicated comparison, three targeted anomaly observations, frozen lineage plan, storage
-route, unchanged Java exporter, and verified canonical decision. Review the proposed production
-paths and run only the repository-pinned, read-only materialization preflight on the authorized
-host. It must not open tick payloads or create, rename, delete, overwrite, or materialize anything.
+route, unchanged Java exporter, and verified canonical decision. Preserve the five approved
+production paths and run only the repository-pinned, read-only materialization preflight on the
+authorized host. It must not open tick payloads or create, rename, delete, overwrite, or materialize
+anything.
 After its output is independently reviewed, production materialization still requires a separate
-authorization. Keep all 52 final-holdout partitions sealed. Do not start another acquisition, run
+authorization and must use the ADR-0013 guarded same-process entry point. Keep all 52 final-holdout
+partitions sealed. Do not start another acquisition, run
 JForex, weaken raw validation, edit or delete raw evidence, impute the bad interval, fit or tune a
 strategy, run the production materializer, implement Checkpoint 0.5 services, open the final
 holdout, or promote a model without a separate reviewed decision.

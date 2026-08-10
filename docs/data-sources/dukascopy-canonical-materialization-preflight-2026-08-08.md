@@ -26,24 +26,19 @@ sealed holdout, authorize performance research, or establish an edge.
 
 ## Production paths
 
-The repository already establishes these two paths:
+All five production paths were explicitly approved on 2026-08-10:
 
 | Role | Status | Path |
 | --- | --- | --- |
-| Canonical batch directory | Established | `D:\KAIROS_PRIVATE\raw\eur_usd\dukascopy\jforex-partitioned\20150105_20260105_p7d\a050ef31-1133-4afe-b833-aecfc0cb6a1a` |
-| Derived lineage plan | Established | `D:\KAIROS_PRIVATE\validation\large-run-1-a050ef31-1133-4afe-b833-aecfc0cb6a1a\derived-lineage-plan.json` |
+| Canonical batch directory | Approved | `D:\KAIROS_PRIVATE\raw\eur_usd\dukascopy\jforex-partitioned\20150105_20260105_p7d\a050ef31-1133-4afe-b833-aecfc0cb6a1a` |
+| Derived lineage plan | Approved | `D:\KAIROS_PRIVATE\validation\large-run-1-a050ef31-1133-4afe-b833-aecfc0cb6a1a\derived-lineage-plan.json` |
+| Canonical-source decision | Approved existing file | `D:\KAIROS_PRIVATE\validation\large-run-comparison-a050ef31-ea2f9510\canonical-source-decision.json` |
+| Canonical derived dataset | Approved | `D:\KAIROS_PRIVATE\derived\eur_usd\dukascopy\jforex-canonical\20150105_20250106_p7d\a050ef31-1133-4afe-b833-aecfc0cb6a1a` |
+| Independent validation report | Approved | `D:\KAIROS_PRIVATE\validation\canonical-derived-a050ef31-1133-4afe-b833-aecfc0cb6a1a\validation-report.json` |
 
-No earlier repository record establishes names for the following three paths. These are explicit
-proposals that preserve the existing `KAIROS_PRIVATE`, instrument, source, interval, UUID, and
-validation-directory conventions:
-
-| Role | Status | Proposed path |
-| --- | --- | --- |
-| Canonical-source decision | Proposed | `D:\KAIROS_PRIVATE\validation\large-run-comparison-a050ef31-ea2f9510\canonical-source-decision.json` |
-| Canonical derived dataset | Proposed | `D:\KAIROS_PRIVATE\derived\eur_usd\dukascopy\jforex-canonical\20150105_20250106_p7d\a050ef31-1133-4afe-b833-aecfc0cb6a1a` |
-| Independent validation report | Proposed | `D:\KAIROS_PRIVATE\validation\canonical-derived-a050ef31-1133-4afe-b833-aecfc0cb6a1a\validation-report.json` |
-
-The derived interval ends at `2025-01-06T00:00:00.000Z`, the sealed-holdout boundary. The proposed
+The canonical-source decision is the exact existing file previously verified with SHA-256
+`69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`. The derived interval ends
+at `2025-01-06T00:00:00.000Z`, the sealed-holdout boundary. The approved
 dataset path therefore cannot be confused with the full raw interval ending in 2026.
 
 ## Read-only preflight
@@ -83,6 +78,8 @@ uv run --no-sync python -B scripts/preflight_dukascopy_materialization.py `
 ```
 
 Exit code zero and `"preflight_passed": true` prove only that the inspected state was safe at that
-instant. A later materialization must repeat the same fail-closed checks immediately before staging
-to address time-of-check/time-of-use changes. Production materialization remains a separate,
-reviewed action and was not run in this work package.
+instant. Under [ADR-0013](../adr/0013-guarded-canonical-materialization.md), the production
+materializer does not accept that report as write authority. It reruns the complete guard twice in
+the same process, performs a final compact recheck immediately before exclusive staging, consumes
+only resolved verified state, and publishes atomically without replacement. Production
+materialization remains a separate reviewed action and was not run in this work package.

@@ -66,6 +66,7 @@ from kairos.data.dukascopy_jforex import (
 from kairos.data.dukascopy_materialized import (
     DukascopyMaterializationInputError,
     DukascopyMaterializationPinsV1,
+    DukascopyMaterializationPinsV2,
     DukascopyMaterializationPreflightV1,
     DukascopyMaterializedDatasetManifestV1,
     DukascopyMaterializedDatasetValidationReportV1,
@@ -155,6 +156,7 @@ __all__ = [
     "DukascopyKnownAnomalyV1",
     "DukascopyMaterializationInputError",
     "DukascopyMaterializationPinsV1",
+    "DukascopyMaterializationPinsV2",
     "DukascopyMaterializationPreflightV1",
     "DukascopyMaterializedDatasetManifestV1",
     "DukascopyMaterializedDatasetValidationReportV1",

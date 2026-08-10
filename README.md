@@ -38,6 +38,8 @@ This repository currently contains:
   sealed-holdout roles enforced before any derived tick materialization;
 - read-only verification of the create-once canonical-source decision plus a repository-pinned,
   destination-safe materialization preflight that never opens tick payloads;
+- an ADR-0013 guarded production materializer that reruns that full guard in-process, rechecks
+  immutable state immediately before staging, and publishes create-once output without replacement;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -285,12 +287,14 @@ batch is `a050ef31-1133-4afe-b833-aecfc0cb6a1a`; the corroborating batch is
 `DO_NOT_READ_OR_MATERIALIZE`, materialization is authorized, and `performance_research_ready`
 remains `false`.
 
-The next external action is only the read-only, exact-commit materialization preflight documented
-in the
+All five production paths are approved. The next external action is still only the read-only,
+exact-commit materialization preflight documented in the
 [`canonical materialization preflight`](docs/data-sources/dukascopy-canonical-materialization-preflight-2026-08-08.md).
-Production materialization was not run. Performance research remains blocked until a canonical
-derived dataset is materialized and independently validated, regime coverage is reviewed, and the
-holdout commitment is frozen. The 52-week final holdout remains sealed.
+[`ADR-0013`](docs/adr/0013-guarded-canonical-materialization.md) closes the
+preflight-to-staging process gap in code, but production materialization still requires a separate
+reviewed authorization and was not run. Performance research remains blocked
+until a canonical derived dataset is materialized and independently validated, regime coverage is
+reviewed, and the holdout commitment is frozen. The 52-week final holdout remains sealed.
 Checkpoint 0.5 remains locked; data acquisition and reproducibility do not establish a trading
 edge. The approved interval, capacity, evidence, and holdout roles are recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

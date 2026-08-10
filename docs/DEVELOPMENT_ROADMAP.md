@@ -55,6 +55,9 @@
   `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`, its serialization is
   `LEGACY_WINDOWS_CRLF_EQUIVALENT`, and all 574 source partitions remain `BYTE_IDENTICAL`.
   Materialization is authorized, but `performance_research_ready=false`.
+- All five production paths are approved. ADR-0013 makes production materialization a guarded
+  same-process operation: it reruns the complete preflight, rechecks immediately before staging,
+  consumes only verified resolved inputs, and atomically refuses to replace a concurrent target.
 - Remaining gates are the repository-pinned read-only materialization preflight, create-once
   derived materialization and independent validation, regime-coverage review, and sealed-holdout
   commitment. Raw evidence remains immutable, all 52 holdout partitions remain

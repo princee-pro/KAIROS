@@ -1,9 +1,9 @@
 # Prompt for the next Codex session
 
-Open the existing KAIROS repository. Read `AGENTS.md`, `README.md`, the roadmap, ADR-0009
-through ADR-0011, and the large-run validation, adjudication, lineage, and comparison records before
-changing anything. Preserve the completed Foundation 0.4 contracts, replay, simulator, research
-gates, frontend, private-data boundary, both raw acquisitions, and every frozen evidence file.
+Open the existing KAIROS repository. Read `AGENTS.md`, `README.md`, the roadmap, ADR-0009 through
+ADR-0013, and the large-run validation, adjudication, lineage, and comparison records before changing
+anything. Preserve the completed Foundation 0.4 contracts, replay, simulator, research gates,
+frontend, private-data boundary, both raw acquisitions, and every frozen evidence file.
 
 The two independent official-JForex acquisitions each contain 574 partitions, 304,218,623 callbacks,
 and 573 adjacent boundaries. Strict raw validation correctly leaves both batches failed on the same
@@ -22,19 +22,20 @@ its serialization is `LEGACY_WINDOWS_CRLF_EQUIVALENT`, and its decision preserve
 `574/574 BYTE_IDENTICAL` partitions. Preserve that private file and both raw acquisitions unchanged.
 Materialization is authorized, but `performance_research_ready=false`.
 
-The repository now contains a stdout-only materialization preflight. The next external action is to
-review the proposed production paths in
-`docs/data-sources/dukascopy-canonical-materialization-preflight-2026-08-08.md`, pin the exact
-reviewed repository commit, and run only `scripts/preflight_dukascopy_materialization.py` on the
-authorized host. The preflight may inspect metadata and stat only the 522 lineage-authorized source
-partitions' tick and manifest paths; it must not open any tick payload, create a dataset or
-validation report, or read any of the 52 sealed-holdout payloads. Stop and preserve stdout if any
-check fails.
+All five production paths in
+`docs/data-sources/dukascopy-canonical-materialization-preflight-2026-08-08.md` are approved. The
+repository preserves the stdout-only materialization preflight and implements ADR-0013 guarded
+production materialization. The next external action is to pin the exact reviewed repository
+commit and run only `scripts/preflight_dukascopy_materialization.py` on the authorized host. The
+preflight may inspect metadata and stat only the 522 lineage-authorized source partitions' tick and
+manifest paths; it must not open any tick payload, create a dataset or validation report, or read
+any of the 52 sealed-holdout payloads. Stop and preserve stdout if any check fails.
 
-Do not run the production materializer in that session. A later separately reviewed action may read
-only the 522 authorized partitions, exclude exactly the registered 5,536 rows, and create manifested
-output after the read-only preflight passes. Both raw acquisitions and all private validation
-evidence remain unchanged.
+Do not run the production materializer in that session. A later separately reviewed action must use
+the guarded production entry point, which reruns the full guard twice and rechecks critical state
+immediately before staging in the same process. It may read only the 522 authorized partitions,
+exclude exactly the registered 5,536 rows, and create manifested output. Both raw acquisitions and
+all private validation evidence remain unchanged.
 
 Performance research remains blocked until the derived dataset is materialized and independently
 validated, regime coverage is reviewed, and the sealed-holdout commitment is frozen. Do not add

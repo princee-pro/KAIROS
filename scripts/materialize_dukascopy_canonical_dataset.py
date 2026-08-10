@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Sequence
 from pathlib import Path
 
 from kairos.data.dukascopy_materialized import (
@@ -12,25 +13,33 @@ from kairos.data.dukascopy_materialized import (
 )
 
 
-def main() -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=(
             "Materialize the lineage-bound 522-partition Dukascopy research view "
             "without reading or materializing the sealed holdout."
         )
     )
-    parser.add_argument("batch_directory", type=Path)
-    parser.add_argument("lineage_plan", type=Path)
-    parser.add_argument("canonical_decision", type=Path)
+    parser.add_argument("--repository-root", type=Path, required=True)
+    parser.add_argument("--expected-repository-commit", required=True)
+    parser.add_argument("--raw-acquisition-root", type=Path, required=True)
+    parser.add_argument("--batch-directory", type=Path, required=True)
+    parser.add_argument("--lineage-plan", type=Path, required=True)
+    parser.add_argument("--canonical-decision", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
+    parser.add_argument("--validation-report", type=Path, required=True)
+    args = parser.parse_args(argv)
 
     try:
         manifest = materialize_dukascopy_canonical_dataset(
+            args.repository_root,
+            args.expected_repository_commit,
+            args.raw_acquisition_root,
             args.batch_directory,
             args.lineage_plan,
             args.canonical_decision,
             args.output,
+            args.validation_report,
         )
     except (DukascopyMaterializationInputError, OSError) as exc:
         print(json.dumps({"materialization_passed": False, "error": str(exc)}, indent=2))

@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import csv
 import gzip
+import importlib.util
 import io
 import json
 import os
 import shutil
 import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -22,6 +24,7 @@ from kairos.data.dukascopy_batch import (
     DukascopyBatchManifestV1,
     DukascopyBatchPartitionV1,
     DukascopyPartitionManifestV1,
+    DukascopyPartitionPlanV1,
     build_dukascopy_acquisition_plan,
     write_dukascopy_acquisition_plan,
 )
@@ -49,6 +52,7 @@ from kairos.data.dukascopy_materialized import (
     CANONICAL_QUARANTINE_TO_EXCLUSIVE_UTC,
     DukascopyMaterializationInputError,
     DukascopyMaterializationPinsV1,
+    DukascopyMaterializationPinsV2,
     DukascopyMaterializationPreflightV1,
     DukascopyMaterializedDatasetManifestV1,
     DukascopyMaterializedDatasetValidationReportV1,
@@ -73,6 +77,17 @@ from kairos.data.dukascopy_materialized import (
 )
 from kairos.data.manifest import sha256_file
 
+MATERIALIZE_SCRIPT_PATH = (
+    Path(__file__).resolve().parents[1] / "scripts" / "materialize_dukascopy_canonical_dataset.py"
+)
+MATERIALIZE_SCRIPT_SPEC = importlib.util.spec_from_file_location(
+    "kairos_test_materialize_script", MATERIALIZE_SCRIPT_PATH
+)
+assert MATERIALIZE_SCRIPT_SPEC is not None and MATERIALIZE_SCRIPT_SPEC.loader is not None
+materialize_script = importlib.util.module_from_spec(MATERIALIZE_SCRIPT_SPEC)
+sys.modules[MATERIALIZE_SCRIPT_SPEC.name] = materialize_script
+MATERIALIZE_SCRIPT_SPEC.loader.exec_module(materialize_script)
+
 RUN_ID = UUID("a050ef31-1133-4afe-b833-aecfc0cb6a1a")
 OTHER_RUN_ID = UUID("ea2f9510-7f20-4c6a-b3f7-c5c04c499685")
 QUARANTINED_ROWS = 5_536
@@ -82,13 +97,26 @@ HEX_C = "c" * 64
 SOURCE_INTERVAL = "20150105_20260105_p7d"
 
 
+def _git(repository: Path, *arguments: str) -> str:
+    completed = subprocess.run(
+        ["git", "-C", str(repository), *arguments],
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+    return completed.stdout.strip()
+
+
 @dataclass(frozen=True)
 class Fixture:
     source: Path
     lineage: Path
     decision: Path
     dataset: Path
-    pins: DukascopyMaterializationPinsV1
+    pins: DukascopyMaterializationPinsV2
+    repository: Path
+    repository_commit: str
 
 
 def _iso(value: datetime) -> str:
@@ -299,7 +327,7 @@ def _build_fixture(root: Path) -> Fixture:
     )
     lineage_path = root / "lineage.json"
     lineage_hash = write_dukascopy_derived_lineage_plan(lineage_path, lineage)
-    provisional = DukascopyMaterializationPinsV1(
+    provisional = DukascopyMaterializationPinsV2(
         canonical_batch_run_id=RUN_ID,
         corroborating_batch_run_id=OTHER_RUN_ID,
         canonical_decision_file_sha256=HEX_A,
@@ -307,7 +335,7 @@ def _build_fixture(root: Path) -> Fixture:
         lineage_plan_sha256=lineage_hash,
         lineage_contract_sha256=lineage.lineage_contract_sha256,
         canonical_decision_contract_sha256=_expected_decision(
-            DukascopyMaterializationPinsV1(
+            DukascopyMaterializationPinsV2(
                 canonical_decision_file_sha256=HEX_A,
                 comparison_report_sha256=HEX_B,
                 lineage_plan_sha256=lineage_hash,
@@ -329,12 +357,55 @@ def _build_fixture(root: Path) -> Fixture:
     decision = _expected_decision(provisional)
     decision_path = root / "decision.json"
     decision_path.write_bytes(canonical_decision_bytes(decision).replace(b"\n", b"\r\n"))
-    pins = provisional.model_copy(
-        update={"canonical_decision_file_sha256": sha256_file(decision_path)}
-    )
     dataset = root / "dataset"
-    materialize_dukascopy_canonical_dataset(source, lineage_path, decision_path, dataset, pins=pins)
-    return Fixture(source, lineage_path, decision_path, dataset, pins)
+    validation_report = root / "validation-report.json"
+    pins = provisional.model_copy(
+        update={
+            "canonical_decision_file_sha256": sha256_file(decision_path),
+            "raw_acquisition_root": str(source.parents[1].resolve()),
+            "canonical_batch_directory": str(source.resolve()),
+            "lineage_plan_path": str(lineage_path.resolve()),
+            "canonical_decision_path": str(decision_path.resolve()),
+            "derived_dataset_directory": str(dataset.resolve()),
+            "validation_report_path": str(validation_report.resolve()),
+        }
+    )
+    repository = root / "repository"
+    repository.mkdir()
+    _git(repository, "init", "--quiet")
+    _git(repository, "config", "user.name", "KAIROS Tests")
+    _git(repository, "config", "user.email", "tests@example.invalid")
+    _git(repository, "config", "core.autocrlf", "false")
+    (repository / "tracked.txt").write_text("guarded materializer fixture\n", encoding="utf-8")
+    _git(repository, "add", "tracked.txt")
+    _git(repository, "commit", "--quiet", "-m", "materializer fixture")
+    repository_commit = _git(repository, "rev-parse", "HEAD")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            materialized_module,
+            "_running_code_repository_root",
+            lambda: repository.resolve(),
+        )
+        materialized_module._materialize_dukascopy_canonical_dataset_with_pins(
+            repository,
+            repository_commit,
+            source.parents[1],
+            source,
+            lineage_path,
+            decision_path,
+            dataset,
+            validation_report,
+            pins=pins,
+        )
+    return Fixture(
+        source,
+        lineage_path,
+        decision_path,
+        dataset,
+        pins,
+        repository,
+        repository_commit,
+    )
 
 
 @pytest.fixture(scope="module")
@@ -348,15 +419,10 @@ def _clone_dataset(fixture: Fixture, tmp_path: Path) -> Path:
     return destination
 
 
-def _git(repository: Path, *arguments: str) -> str:
-    completed = subprocess.run(
-        ["git", "-C", str(repository), *arguments],
-        check=True,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-    )
-    return completed.stdout.strip()
+def _clone_source(fixture: Fixture, root: Path) -> Path:
+    destination = root / "raw" / SOURCE_INTERVAL / str(RUN_ID)
+    shutil.copytree(fixture.source, destination)
+    return destination
 
 
 @pytest.fixture(scope="module")
@@ -382,20 +448,95 @@ def _run_preflight(
     source: Path | None = None,
     lineage: Path | None = None,
     decision: Path | None = None,
-    pins: DukascopyMaterializationPinsV1 | None = None,
+    pins: DukascopyMaterializationPinsV2 | None = None,
 ) -> DukascopyMaterializationPreflightV1:
     active_source = source or fixture.source
+    active_lineage = lineage or fixture.lineage
+    active_decision = decision or fixture.decision
+    active_pins = _pins_for_test_paths(
+        pins or fixture.pins,
+        active_source,
+        active_lineage,
+        active_decision,
+        output,
+        validation_report,
+    )
     return preflight_dukascopy_canonical_dataset(
         repository,
         commit,
         active_source.parents[1],
         active_source,
-        lineage or fixture.lineage,
-        decision or fixture.decision,
+        active_lineage,
+        active_decision,
         output,
         validation_report,
-        pins=pins or fixture.pins,
+        pins=active_pins,
     )
+
+
+def _pins_for_test_paths(
+    pins: DukascopyMaterializationPinsV2,
+    source: Path,
+    lineage: Path,
+    decision: Path,
+    output: Path,
+    validation_report: Path,
+) -> DukascopyMaterializationPinsV2:
+    return pins.model_copy(
+        update={
+            "raw_acquisition_root": str(source.parents[1].resolve()),
+            "canonical_batch_directory": str(source.resolve()),
+            "lineage_plan_path": str(lineage.resolve()),
+            "canonical_decision_path": str(decision.resolve()),
+            "derived_dataset_directory": str(output.resolve()),
+            "validation_report_path": str(validation_report.resolve()),
+        }
+    )
+
+
+def _run_materialization(
+    fixture: Fixture,
+    output: Path,
+    *,
+    source: Path | None = None,
+    lineage: Path | None = None,
+    decision: Path | None = None,
+    repository: Path | None = None,
+    commit: str | None = None,
+    validation_report: Path | None = None,
+    pins: DukascopyMaterializationPinsV2 | None = None,
+) -> DukascopyMaterializedDatasetManifestV1:
+    active_source = source or fixture.source
+    active_repository = repository or fixture.repository
+    active_commit = commit or fixture.repository_commit
+    active_lineage = lineage or fixture.lineage
+    active_decision = decision or fixture.decision
+    active_validation = validation_report or output.parent / f"{output.name}-validation.json"
+    active_pins = _pins_for_test_paths(
+        pins or fixture.pins,
+        active_source,
+        active_lineage,
+        active_decision,
+        output,
+        active_validation,
+    )
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            materialized_module,
+            "_running_code_repository_root",
+            lambda: active_repository.resolve(),
+        )
+        return materialized_module._materialize_dukascopy_canonical_dataset_with_pins(
+            active_repository,
+            active_commit,
+            active_source.parents[1],
+            active_source,
+            active_lineage,
+            active_decision,
+            output,
+            active_validation,
+            pins=active_pins,
+        )
 
 
 def _tree_snapshot(root: Path) -> tuple[tuple[str, int, str], ...]:
@@ -403,6 +544,33 @@ def _tree_snapshot(root: Path) -> tuple[tuple[str, int, str], ...]:
         (str(path.relative_to(root)), path.stat().st_size, sha256_file(path))
         for path in sorted(item for item in root.rglob("*") if item.is_file())
     )
+
+
+def _staging_paths(output: Path) -> tuple[Path, ...]:
+    return tuple(output.parent.glob(f".{output.name}.staging-*"))
+
+
+def _clone_guard_inputs(
+    fixture: Fixture, tmp_path: Path
+) -> tuple[Path, Path, Path, Path, str, Path, Path]:
+    source = _clone_source(fixture, tmp_path)
+    lineage = tmp_path / "lineage.json"
+    decision = tmp_path / "decision.json"
+    shutil.copyfile(fixture.lineage, lineage)
+    shutil.copyfile(fixture.decision, decision)
+    repository = tmp_path / "repository"
+    shutil.copytree(fixture.repository, repository)
+    commit = _git(repository, "rev-parse", "HEAD")
+    output = tmp_path / "derived" / "dataset"
+    output.parent.mkdir()
+    validation = tmp_path / "validation" / "validation-report.json"
+    validation.parent.mkdir()
+    return source, lineage, decision, repository, commit, output, validation
+
+
+def _assert_no_materialization_debris(output: Path) -> None:
+    assert not os.path.lexists(output)
+    assert not _staging_paths(output)
 
 
 def test_preflight_is_read_only_and_never_opens_tick_payloads(
@@ -770,6 +938,20 @@ def test_preflight_helpers_fail_closed_on_type_resolution_and_git_errors(
         materialized_module._git_read(tmp_path, "status")
 
 
+def test_repository_verification_ignores_git_environment_overrides(
+    preflight_repository: tuple[Path, str],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "poisoned-git-dir"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path / "poisoned-worktree"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(tmp_path / "poisoned-index"))
+    resolved, actual_commit = materialized_module._verify_repository_state(repository, commit)
+    assert resolved == repository.resolve()
+    assert actual_commit == commit
+
+
 def test_preflight_rejects_symlink_escape_into_raw_storage(
     fixture: Fixture,
     preflight_repository: tuple[Path, str],
@@ -813,7 +995,9 @@ def test_preflight_rejects_junction_escape_into_raw_storage(
     if created.returncode != 0:
         pytest.skip(f"junction creation is unavailable: {created.stderr.strip()}")
     try:
-        with pytest.raises(DukascopyMaterializationInputError, match="raw or holdout storage"):
+        with pytest.raises(
+            DukascopyMaterializationInputError, match=r"raw or holdout storage|junction"
+        ):
             _run_preflight(
                 fixture,
                 repository,
@@ -1073,6 +1257,1326 @@ def test_preflight_rejects_changed_included_tick_size(
         )
 
 
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "output-appears",
+        "validation-appears",
+        "repository-dirty",
+        "repository-head",
+        "decision",
+        "lineage",
+        "source-plan",
+        "batch-manifest",
+        "output-parent-target",
+    ],
+)
+def test_guard_rejects_state_change_between_initial_preflight_and_staging(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mutation: str,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_prepare = materialized_module._prepare_materialization
+    prepare_calls = 0
+    output_sentinel = output / "sentinel.txt"
+    validation_sentinel = "concurrent validation\n"
+
+    def mutate_state() -> None:
+        if mutation == "output-appears":
+            output.mkdir()
+            output_sentinel.write_text("concurrent output\n", encoding="utf-8")
+        elif mutation == "validation-appears":
+            validation.write_text(validation_sentinel, encoding="utf-8")
+        elif mutation == "repository-dirty":
+            (repository / "tracked.txt").write_text("dirty\n", encoding="utf-8")
+        elif mutation == "repository-head":
+            (repository / "advance.txt").write_text("advance\n", encoding="utf-8")
+            _git(repository, "add", "advance.txt")
+            _git(repository, "commit", "--quiet", "-m", "advance fixture")
+        elif mutation == "decision":
+            decision.write_bytes(decision.read_bytes() + b"changed")
+        elif mutation == "lineage":
+            lineage.write_bytes(lineage.read_bytes() + b"changed")
+        elif mutation == "source-plan":
+            plan = source / "acquisition-plan.json"
+            plan.write_bytes(plan.read_bytes() + b" ")
+        elif mutation == "batch-manifest":
+            manifest = source / "batch-manifest.json"
+            manifest.write_bytes(manifest.read_bytes() + b" ")
+        else:
+            original_parent = output.parent
+            displaced_parent = tmp_path / "displaced-derived"
+            original_parent.rename(displaced_parent)
+            original_parent.mkdir()
+
+    def prepare_then_mutate(
+        request: materialized_module._MaterializationRequest,
+        pins: DukascopyMaterializationPinsV2,
+        *,
+        verify_partition_manifests: bool = False,
+    ) -> materialized_module._PreparedMaterialization:
+        nonlocal prepare_calls
+        prepared = original_prepare(
+            request,
+            pins,
+            verify_partition_manifests=verify_partition_manifests,
+        )
+        prepare_calls += 1
+        if prepare_calls == 1:
+            mutate_state()
+        return prepared
+
+    def forbid_staging(
+        prepared: materialized_module._PreparedMaterialization,
+    ) -> tuple[Path, tuple[int, int], materialized_module._OutputParentLock]:
+        raise AssertionError(f"staging was reached after {mutation}: {prepared.output_directory}")
+
+    monkeypatch.setattr(materialized_module, "_prepare_materialization", prepare_then_mutate)
+    monkeypatch.setattr(materialized_module, "_create_guarded_staging_directory", forbid_staging)
+    with pytest.raises(DukascopyMaterializationInputError):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+
+    if mutation == "output-appears":
+        assert output_sentinel.read_text(encoding="utf-8") == "concurrent output\n"
+        assert not _staging_paths(output)
+    else:
+        _assert_no_materialization_debris(output)
+    if mutation == "output-parent-target":
+        assert not _staging_paths((tmp_path / "displaced-derived") / output.name)
+    if mutation == "validation-appears":
+        assert validation.read_text(encoding="utf-8") == validation_sentinel
+    else:
+        assert not os.path.lexists(validation)
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        "repository",
+        "repository-index",
+        "decision",
+        "lineage",
+        "source-plan",
+        "batch-manifest",
+        "included-tick-target",
+        "included-manifest",
+        "destination",
+        "validation",
+    ],
+)
+def test_immediate_pre_staging_recheck_rejects_last_moment_change(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    mutation: str,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_recheck = materialized_module._recheck_immediately_before_staging
+    sentinel = output / "sentinel.txt"
+
+    def mutate_then_recheck(prepared: materialized_module._PreparedMaterialization) -> None:
+        if mutation == "repository":
+            (repository / "tracked.txt").write_text("last-moment dirty\n", encoding="utf-8")
+        elif mutation == "repository-index":
+            _git(repository, "update-index", "--assume-unchanged", "tracked.txt")
+        elif mutation == "decision":
+            decision.write_bytes(decision.read_bytes() + b"last-moment")
+        elif mutation == "lineage":
+            lineage.write_bytes(lineage.read_bytes() + b"last-moment")
+        elif mutation == "source-plan":
+            plan = source / "acquisition-plan.json"
+            plan.write_bytes(plan.read_bytes() + b"last-moment")
+        elif mutation == "batch-manifest":
+            manifest = source / "batch-manifest.json"
+            manifest.write_bytes(manifest.read_bytes() + b"last-moment")
+        elif mutation == "included-tick-target":
+            ticks = next((source / "partitions").glob("*/ticks.csv.gz"))
+            replacement = ticks.with_name("replacement.csv.gz")
+            shutil.copyfile(ticks, replacement)
+            ticks.unlink()
+            replacement.rename(ticks)
+        elif mutation == "included-manifest":
+            manifest = next((source / "partitions").glob("*/partition-manifest.json"))
+            manifest.write_bytes(manifest.read_bytes() + b"last-moment")
+        elif mutation == "destination":
+            output.mkdir()
+            sentinel.write_text("concurrent target\n", encoding="utf-8")
+        else:
+            validation.write_text("concurrent validation\n", encoding="utf-8")
+        original_recheck(prepared)
+
+    monkeypatch.setattr(
+        materialized_module, "_recheck_immediately_before_staging", mutate_then_recheck
+    )
+    with pytest.raises(DukascopyMaterializationInputError):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    if mutation == "destination":
+        assert sentinel.read_text(encoding="utf-8") == "concurrent target\n"
+        assert not _staging_paths(output)
+    else:
+        _assert_no_materialization_debris(output)
+    if mutation == "validation":
+        assert validation.read_text(encoding="utf-8") == "concurrent validation\n"
+    else:
+        assert not os.path.lexists(validation)
+
+
+def test_guard_binds_running_code_to_verified_repository(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    monkeypatch.setattr(
+        materialized_module,
+        "_running_code_repository_root",
+        lambda: tmp_path.resolve(),
+    )
+    with pytest.raises(DukascopyMaterializationInputError, match="not loaded from"):
+        materialized_module._materialize_dukascopy_canonical_dataset_with_pins(
+            repository,
+            commit,
+            source.parents[1],
+            source,
+            lineage,
+            decision,
+            output,
+            validation,
+            pins=_pins_for_test_paths(fixture.pins, source, lineage, decision, output, validation),
+        )
+    _assert_no_materialization_debris(output)
+
+
+def test_running_materializer_repository_binding_resolves_this_checkout() -> None:
+    assert (
+        materialized_module._running_code_repository_root() == Path(__file__).resolve().parents[1]
+    )
+
+
+def test_running_repository_and_prepared_state_fail_closed_on_inconsistent_inputs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        materialized_module,
+        "_git_read",
+        lambda *_args: str(tmp_path / "missing-repository"),
+    )
+    with pytest.raises(DukascopyMaterializationInputError, match="running code repository"):
+        materialized_module._running_code_repository_root()
+
+    with pytest.raises(DukascopyMaterializationInputError, match="initial and final preflight"):
+        materialized_module._verify_prepared_state_unchanged(
+            cast(materialized_module._PreparedMaterialization, object()),
+            cast(materialized_module._PreparedMaterialization, object()),
+        )
+
+
+def test_repository_guard_rejects_malformed_index_listing(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    repository = tmp_path.resolve()
+    commit = "1" * 40
+
+    def fake_git_read(root: Path, *arguments: str) -> str:
+        assert root == repository
+        if arguments == ("rev-parse", "--show-toplevel"):
+            return str(repository)
+        if arguments == ("rev-parse", "HEAD"):
+            return commit
+        if arguments == ("ls-files", "-v", "-z"):
+            return "malformed"
+        raise AssertionError(arguments)
+
+    monkeypatch.setattr(materialized_module, "_git_read", fake_git_read)
+    with pytest.raises(DukascopyMaterializationInputError, match="index flags"):
+        materialized_module._verify_repository_state(repository, commit)
+
+
+def test_public_materializer_has_no_pin_override_and_uses_frozen_production_pins(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    expected_manifest = DukascopyMaterializedDatasetManifestV1.model_validate(
+        _manifest_document(fixture)
+    )
+    captured_pins: list[DukascopyMaterializationPinsV2] = []
+
+    def capture_call(*args: object, pins: DukascopyMaterializationPinsV2) -> object:
+        captured_pins.append(pins)
+        return expected_manifest
+
+    monkeypatch.setattr(
+        materialized_module,
+        "_materialize_dukascopy_canonical_dataset_with_pins",
+        capture_call,
+    )
+    monkeypatch.setattr(materialized_module.os, "name", "nt")
+    placeholder = tmp_path / "placeholder"
+    result = materialize_dukascopy_canonical_dataset(
+        placeholder,
+        "0" * 40,
+        placeholder,
+        placeholder,
+        placeholder,
+        placeholder,
+        placeholder,
+        placeholder,
+    )
+    assert result is expected_manifest
+    assert captured_pins == [DukascopyMaterializationPinsV2()]
+
+
+def test_public_materializer_fails_closed_outside_windows(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(materialized_module.os, "name", "posix")
+    with pytest.raises(DukascopyMaterializationInputError, match="supported only on Windows"):
+        materialize_dukascopy_canonical_dataset(
+            tmp_path,
+            "0" * 40,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+        )
+
+
+def test_production_materializer_cli_requires_and_forwards_guard_arguments(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    expected_manifest = DukascopyMaterializedDatasetManifestV1.model_validate(
+        _manifest_document(fixture)
+    )
+    captured: list[tuple[object, ...]] = []
+
+    def capture_call(*args: object) -> DukascopyMaterializedDatasetManifestV1:
+        captured.append(args)
+        return expected_manifest
+
+    monkeypatch.setattr(
+        materialize_script,
+        "materialize_dukascopy_canonical_dataset",
+        capture_call,
+    )
+    paths = [
+        tmp_path / name for name in ("repo", "raw", "batch", "lineage", "decision", "out", "report")
+    ]
+    commit = "1" * 40
+    result = materialize_script.main(
+        [
+            "--repository-root",
+            str(paths[0]),
+            "--expected-repository-commit",
+            commit,
+            "--raw-acquisition-root",
+            str(paths[1]),
+            "--batch-directory",
+            str(paths[2]),
+            "--lineage-plan",
+            str(paths[3]),
+            "--canonical-decision",
+            str(paths[4]),
+            "--output",
+            str(paths[5]),
+            "--validation-report",
+            str(paths[6]),
+        ]
+    )
+    assert result == 0
+    assert captured == [
+        (
+            paths[0],
+            commit,
+            paths[1],
+            paths[2],
+            paths[3],
+            paths[4],
+            paths[5],
+            paths[6],
+        )
+    ]
+    assert json.loads(capsys.readouterr().out)["materialization_passed"] is True
+
+
+def test_default_production_pins_reject_alternate_physical_paths(
+    fixture: Fixture,
+    preflight_repository: tuple[Path, str],
+    tmp_path: Path,
+) -> None:
+    repository, commit = preflight_repository
+    with pytest.raises(DukascopyMaterializationInputError, match="approved production path"):
+        preflight_dukascopy_canonical_dataset(
+            repository,
+            commit,
+            fixture.source.parents[1],
+            fixture.source,
+            fixture.lineage,
+            fixture.decision,
+            tmp_path / "output",
+            tmp_path / "validation.json",
+        )
+
+
+def test_guard_rejects_stale_staging_for_reviewed_recovery(
+    fixture: Fixture,
+    tmp_path: Path,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    stale = output.parent / f".{output.name}.staging-interrupted"
+    stale.mkdir()
+    sentinel = stale / "sentinel.txt"
+    sentinel.write_text("operator review required\n", encoding="utf-8")
+
+    with pytest.raises(
+        DukascopyMaterializationInputError,
+        match="stale materialization staging requires reviewed recovery",
+    ):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    assert sentinel.read_text(encoding="utf-8") == "operator review required\n"
+    assert not os.path.lexists(output)
+    assert not os.path.lexists(validation)
+
+
+def test_guard_rejects_output_parent_reparse_swap_before_staging(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_prepare = materialized_module._prepare_materialization
+    prepare_calls = 0
+    displaced_parent = tmp_path / "displaced-derived"
+    reparse_created = False
+
+    def prepare_then_swap(
+        request: materialized_module._MaterializationRequest,
+        pins: DukascopyMaterializationPinsV2,
+        *,
+        verify_partition_manifests: bool = False,
+    ) -> materialized_module._PreparedMaterialization:
+        nonlocal prepare_calls, reparse_created
+        prepared = original_prepare(
+            request,
+            pins,
+            verify_partition_manifests=verify_partition_manifests,
+        )
+        prepare_calls += 1
+        if prepare_calls != 1:
+            return prepared
+        output.parent.rename(displaced_parent)
+        if os.name == "nt":
+            created = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(output.parent), str(source.parent)],
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            if created.returncode != 0:
+                displaced_parent.rename(output.parent)
+                pytest.skip(f"junction creation is unavailable: {created.stderr.strip()}")
+        else:
+            output.parent.symlink_to(source.parent, target_is_directory=True)
+        reparse_created = True
+        return prepared
+
+    def forbid_staging(
+        prepared: materialized_module._PreparedMaterialization,
+    ) -> tuple[Path, tuple[int, int], materialized_module._OutputParentLock]:
+        raise AssertionError(f"staging was reached through {prepared.output_directory}")
+
+    monkeypatch.setattr(materialized_module, "_prepare_materialization", prepare_then_swap)
+    monkeypatch.setattr(materialized_module, "_create_guarded_staging_directory", forbid_staging)
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match=r"junction|symbolic link"):
+            _run_materialization(
+                fixture,
+                output,
+                source=source,
+                lineage=lineage,
+                decision=decision,
+                repository=repository,
+                commit=commit,
+                validation_report=validation,
+            )
+        assert not _staging_paths(displaced_parent / output.name)
+        assert not os.path.lexists(validation)
+    finally:
+        if reparse_created:
+            output.parent.rmdir()
+            displaced_parent.rename(output.parent)
+
+
+def test_guard_detects_output_parent_reparse_swap_after_final_recheck(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_recheck = materialized_module._recheck_immediately_before_staging
+    displaced_parent = tmp_path / "post-recheck-displaced-derived"
+    reparse_created = False
+    source_before = _tree_snapshot(source)
+
+    def recheck_then_swap(prepared: materialized_module._PreparedMaterialization) -> None:
+        nonlocal reparse_created
+        original_recheck(prepared)
+        output.parent.rename(displaced_parent)
+        if os.name == "nt":
+            created = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(output.parent), str(source.parent)],
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            if created.returncode != 0:
+                pytest.skip(f"junction creation is unavailable: {created.stderr.strip()}")
+        else:
+            output.parent.symlink_to(source.parent, target_is_directory=True)
+        reparse_created = True
+
+    monkeypatch.setattr(
+        materialized_module,
+        "_recheck_immediately_before_staging",
+        recheck_then_swap,
+    )
+    try:
+        with pytest.raises(
+            DukascopyMaterializationInputError,
+            match=r"cannot create staging|changed during staging",
+        ):
+            _run_materialization(
+                fixture,
+                output,
+                source=source,
+                lineage=lineage,
+                decision=decision,
+                repository=repository,
+                commit=commit,
+                validation_report=validation,
+            )
+        assert not tuple(source.parent.glob(f".{output.name}.staging-*"))
+        assert not _staging_paths(displaced_parent / output.name)
+        assert not os.path.lexists(validation)
+        assert _tree_snapshot(source) == source_before
+    finally:
+        if reparse_created:
+            output.parent.rmdir()
+            displaced_parent.rename(output.parent)
+
+
+def test_guard_cleans_fresh_staging_when_identity_capture_fails(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_identity = materialized_module._path_identity
+
+    def fail_staging_identity(path: Path) -> tuple[int, int]:
+        if path.name.startswith(f".{output.name}.staging-"):
+            raise OSError("injected staging identity failure")
+        return original_identity(path)
+
+    monkeypatch.setattr(materialized_module, "_path_identity", fail_staging_identity)
+    with pytest.raises(
+        DukascopyMaterializationInputError,
+        match="cannot create staging directory",
+    ):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    _assert_no_materialization_debris(output)
+    assert not os.path.lexists(validation)
+
+
+def test_guard_does_not_acquire_parent_lock_when_staging_name_generation_fails(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+
+    def fail_uuid() -> UUID:
+        raise RuntimeError("injected UUID failure")
+
+    def forbid_parent_lock(
+        prepared: materialized_module._PreparedMaterialization,
+    ) -> materialized_module._OutputParentLock:
+        raise AssertionError(f"parent lock acquired for {prepared.output_directory}")
+
+    monkeypatch.setattr(materialized_module, "uuid4", fail_uuid)
+    monkeypatch.setattr(materialized_module, "_acquire_output_parent_lock", forbid_parent_lock)
+    with pytest.raises(RuntimeError, match="injected UUID failure"):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    _assert_no_materialization_debris(output)
+    assert not os.path.lexists(validation)
+
+
+def test_guard_rejects_included_source_reparse_swap_before_payload_access(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_prepare = materialized_module._prepare_materialization
+    prepare_calls = 0
+    included = next(
+        path for path in (source / "partitions").iterdir() if path.name.startswith("p00000_")
+    )
+    displaced = tmp_path / "displaced-partition"
+    reparse_created = False
+
+    def prepare_then_swap(
+        request: materialized_module._MaterializationRequest,
+        pins: DukascopyMaterializationPinsV2,
+        *,
+        verify_partition_manifests: bool = False,
+    ) -> materialized_module._PreparedMaterialization:
+        nonlocal prepare_calls, reparse_created
+        prepared = original_prepare(
+            request,
+            pins,
+            verify_partition_manifests=verify_partition_manifests,
+        )
+        prepare_calls += 1
+        if prepare_calls != 1:
+            return prepared
+        included.rename(displaced)
+        if os.name == "nt":
+            created = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(included), str(displaced)],
+                check=False,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+            if created.returncode != 0:
+                displaced.rename(included)
+                pytest.skip(f"junction creation is unavailable: {created.stderr.strip()}")
+        else:
+            included.symlink_to(displaced, target_is_directory=True)
+        reparse_created = True
+        return prepared
+
+    monkeypatch.setattr(materialized_module, "_prepare_materialization", prepare_then_swap)
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match=r"junction|symbolic link"):
+            _run_materialization(
+                fixture,
+                output,
+                source=source,
+                lineage=lineage,
+                decision=decision,
+                repository=repository,
+                commit=commit,
+                validation_report=validation,
+            )
+        _assert_no_materialization_debris(output)
+    finally:
+        if reparse_created:
+            included.rmdir()
+            displaced.rename(included)
+
+
+def test_guard_never_opens_holdout_payload_after_post_verification_reparse_swap(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    source_batch = DukascopyBatchManifestV1.model_validate_json(
+        (source / "batch-manifest.json").read_bytes()
+    )
+    holdout_id = source_batch.partitions[EXPECTED_INCLUDED_PARTITIONS].partition_id
+    holdout = source / "partitions" / holdout_id
+    holdout.mkdir()
+    holdout_payload = holdout / "ticks.csv.gz"
+    holdout_payload.write_bytes(b"sealed holdout payload sentinel")
+    (holdout / "partition-manifest.json").write_text(
+        "sealed holdout manifest sentinel\n", encoding="utf-8"
+    )
+    included = next(
+        path for path in (source / "partitions").iterdir() if path.name.startswith("p00000_")
+    )
+    displaced = tmp_path / "post-verification-included"
+    original_verify = materialized_module._verify_source_partition
+    child_open_attempted = False
+    swapped = False
+
+    def verify_then_swap(
+        batch_directory: Path,
+        partition: DukascopyDerivedPartitionLineageV1,
+        prepared_source: materialized_module._PreparedSourcePartition,
+        planned: DukascopyPartitionPlanV1,
+        summary: DukascopyBatchPartitionV1,
+        plan_sha256: str,
+        batch_run_id: UUID,
+    ) -> Path:
+        nonlocal swapped
+        ticks = original_verify(
+            batch_directory,
+            partition,
+            prepared_source,
+            planned,
+            summary,
+            plan_sha256,
+            batch_run_id,
+        )
+        if partition.partition_index == 0:
+            included.rename(displaced)
+            if os.name == "nt":
+                created = subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(included), str(holdout)],
+                    check=False,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                )
+                if created.returncode != 0:
+                    displaced.rename(included)
+                    pytest.skip(f"junction creation is unavailable: {created.stderr.strip()}")
+            else:
+                included.symlink_to(holdout, target_is_directory=True)
+            swapped = True
+        return ticks
+
+    monkeypatch.setattr(materialized_module, "_verify_source_partition", verify_then_swap)
+    if os.name == "nt":
+        original_relative_open = materialized_module._open_windows_relative_payload
+
+        def record_relative_open(directory_handle: int, filename: str) -> int:
+            nonlocal child_open_attempted
+            child_open_attempted = True
+            return original_relative_open(directory_handle, filename)
+
+        monkeypatch.setattr(
+            materialized_module,
+            "_open_windows_relative_payload",
+            record_relative_open,
+        )
+    else:
+        original_os_open = os.open
+
+        def record_relative_open(
+            path: str | bytes | os.PathLike[str],
+            flags: int,
+            *args: Any,
+            **kwargs: Any,
+        ) -> int:
+            nonlocal child_open_attempted
+            if kwargs.get("dir_fd") is not None and os.fspath(path) == "ticks.csv.gz":
+                child_open_attempted = True
+            return original_os_open(path, flags, *args, **kwargs)
+
+        monkeypatch.setattr(materialized_module.os, "open", record_relative_open)
+
+    try:
+        with pytest.raises(
+            DukascopyMaterializationInputError,
+            match=r"directory changed|cannot copy verified source payload",
+        ):
+            _run_materialization(
+                fixture,
+                output,
+                source=source,
+                lineage=lineage,
+                decision=decision,
+                repository=repository,
+                commit=commit,
+                validation_report=validation,
+            )
+        assert swapped
+        assert not child_open_attempted
+        assert holdout_payload.read_bytes() == b"sealed holdout payload sentinel"
+        _assert_no_materialization_debris(output)
+        assert not os.path.lexists(validation)
+    finally:
+        if swapped:
+            included.rmdir()
+            displaced.rename(included)
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows source-handle contract")
+def test_windows_anchored_source_handle_reads_exact_file_and_releases_handles(
+    tmp_path: Path,
+) -> None:
+    partition = tmp_path / "partition"
+    partition.mkdir()
+    payload = partition / "ticks.csv.gz"
+    payload.write_bytes(b"anchored source payload")
+
+    with materialized_module._open_anchored_source_payload(
+        payload,
+        materialized_module._path_identity(partition),
+        materialized_module._path_state(payload),
+    ) as stream:
+        assert stream.read() == b"anchored source payload"
+
+    displaced = tmp_path / "partition-after-close"
+    partition.rename(displaced)
+    assert (displaced / payload.name).read_bytes() == b"anchored source payload"
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        ("plan", "source plan semantics changed"),
+        ("batch", "source batch semantics changed"),
+        ("summary", "source metadata mismatch for partition 0"),
+    ],
+)
+def test_source_metadata_semantic_guards_fail_closed(
+    fixture: Fixture,
+    tmp_path: Path,
+    mutation: str,
+    message: str,
+) -> None:
+    source = _clone_source(fixture, tmp_path)
+    lineage = _load_json_contract(
+        fixture.lineage,
+        DukascopyDerivedLineagePlanV1,
+        "lineage fixture",
+    )
+    pins = fixture.pins
+    if mutation == "plan":
+        shifted_plan = build_dukascopy_acquisition_plan(
+            APPROVED_FROM_UTC + timedelta(days=7),
+            APPROVED_TO_EXCLUSIVE_UTC + timedelta(days=7),
+            partition_days=7,
+        )
+        plan_hash = _write_json(source / "acquisition-plan.json", shifted_plan)
+        pins = pins.model_copy(update={"source_plan_file_sha256": plan_hash})
+    else:
+        batch = DukascopyBatchManifestV1.model_validate_json(
+            (source / "batch-manifest.json").read_bytes()
+        )
+        if mutation == "batch":
+            batch = batch.model_copy(update={"batch_run_id": OTHER_RUN_ID})
+        else:
+            summaries = list(batch.partitions)
+            summaries[0] = summaries[0].model_copy(
+                update={"partition_id": "p00000_20150105_20150106"}
+            )
+            batch = batch.model_copy(update={"partitions": tuple(summaries)})
+        batch_hash = _write_json(source / "batch-manifest.json", batch)
+        pins = pins.model_copy(update={"source_batch_manifest_sha256": batch_hash})
+
+    with pytest.raises(DukascopyMaterializationInputError, match=message):
+        _load_source_metadata(source, lineage, pins)
+
+
+def test_guard_io_helpers_fail_closed_and_running_cleanup_is_identity_safe(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    missing = tmp_path / "missing"
+    with pytest.raises(DukascopyMaterializationInputError, match="cannot read fixture"):
+        materialized_module._read_bytes(missing, "fixture")
+    with pytest.raises(DukascopyMaterializationInputError, match="path identity"):
+        materialized_module._path_identity(missing)
+    with pytest.raises(DukascopyMaterializationInputError, match="path state"):
+        materialized_module._path_state(missing)
+
+    parent_file = tmp_path / "not-a-directory"
+    parent_file.write_text("file\n", encoding="utf-8")
+    with pytest.raises(DukascopyMaterializationInputError, match="not a directory"):
+        materialized_module._resolve_new_destination(parent_file / "dataset", "derived destination")
+
+    output = tmp_path / "output"
+    original_glob = Path.glob
+
+    def fail_output_glob(path: Path, pattern: str) -> Any:
+        if path == tmp_path:
+            raise OSError("injected glob failure")
+        return original_glob(path, pattern)
+
+    monkeypatch.setattr(Path, "glob", fail_output_glob)
+    with pytest.raises(DukascopyMaterializationInputError, match="staging siblings"):
+        materialized_module._reject_staging_debris(output)
+    monkeypatch.setattr(Path, "glob", original_glob)
+
+    absent = tmp_path / "absent-stage"
+    materialized_module._remove_empty_owned_staging(absent, (0, 0))
+    materialized_module._cleanup_owned_staging(absent, (0, 0))
+
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    identity = materialized_module._path_identity(stage)
+    with pytest.raises(DukascopyMaterializationInputError, match="identity changed"):
+        materialized_module._remove_empty_owned_staging(stage, (0, 0))
+    (stage / "sentinel.txt").write_text("keep\n", encoding="utf-8")
+    with pytest.raises(DukascopyMaterializationInputError, match="cannot clean empty"):
+        materialized_module._remove_empty_owned_staging(stage, identity)
+
+    fresh = tmp_path / "fresh-stage"
+    fresh.mkdir()
+    (fresh / "sentinel.txt").write_text("keep\n", encoding="utf-8")
+    with pytest.raises(DukascopyMaterializationInputError, match="unidentified failed staging"):
+        materialized_module._remove_fresh_empty_staging(
+            fresh, materialized_module._OutputParentLock()
+        )
+
+    with pytest.raises(DukascopyMaterializationInputError, match="identity changed"):
+        materialized_module._cleanup_owned_staging(stage, (0, 0))
+
+    def fail_rmtree(path: Path) -> None:
+        raise OSError(f"injected rmtree failure for {path}")
+
+    monkeypatch.setattr(shutil, "rmtree", fail_rmtree)
+    with pytest.raises(DukascopyMaterializationInputError, match="failed materialization staging"):
+        materialized_module._cleanup_owned_staging(stage, identity)
+
+
+def test_source_root_reparse_and_partition_manifest_mismatch_fail_before_payload_use(
+    fixture: Fixture,
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "target-batch"
+    target.mkdir()
+    (target / "metadata.json").write_text("{}\n", encoding="utf-8")
+    linked_root = tmp_path / "linked-batch"
+    if os.name == "nt":
+        created = subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(linked_root), str(target)],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+        if created.returncode != 0:
+            pytest.skip(f"junction creation is unavailable: {created.stderr.strip()}")
+    else:
+        linked_root.symlink_to(target, target_is_directory=True)
+    try:
+        with pytest.raises(DukascopyMaterializationInputError, match="source root"):
+            _safe_path(linked_root, "metadata.json")
+    finally:
+        linked_root.rmdir()
+
+    lineage = _load_json_contract(
+        fixture.lineage,
+        DukascopyDerivedLineagePlanV1,
+        "lineage fixture",
+    )
+    partition = lineage.partitions[0]
+    manifest = _load_json_contract(
+        fixture.source / partition.source_manifest_path,
+        DukascopyPartitionManifestV1,
+        "partition fixture",
+    ).model_copy(update={"batch_run_id": OTHER_RUN_ID})
+    with pytest.raises(DukascopyMaterializationInputError, match="differs from lineage"):
+        materialized_module._verify_partition_manifest_contract(
+            manifest,
+            partition,
+            lineage.source_plan_file_sha256,
+            RUN_ID,
+        )
+
+
+def test_verified_copy_rejects_wrong_size_and_hash_from_exact_open_handle(
+    tmp_path: Path,
+) -> None:
+    partition = tmp_path / "partition"
+    partition.mkdir()
+    source = partition / "ticks.csv.gz"
+    source.write_bytes(b"verified payload")
+    directory_identity = materialized_module._path_identity(partition)
+    state = materialized_module._path_state(source)
+    source_hash = sha256_file(source)
+
+    with pytest.raises(DukascopyMaterializationInputError, match="size changed while reading"):
+        materialized_module._copy_verified_payload(
+            source,
+            tmp_path / "wrong-size" / "ticks.csv.gz",
+            directory_identity,
+            state,
+            state[2] + 1,
+            source_hash,
+        )
+    with pytest.raises(DukascopyMaterializationInputError, match="SHA-256 changed while reading"):
+        materialized_module._copy_verified_payload(
+            source,
+            tmp_path / "wrong-hash" / "ticks.csv.gz",
+            directory_identity,
+            state,
+            state[2],
+            "0" * 64,
+        )
+
+
+@pytest.mark.parametrize("kind", ["ticks", "partition-manifest"])
+def test_guard_cleans_staging_when_included_source_changes_after_staging(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_create = materialized_module._create_guarded_staging_directory
+    post_mutation_snapshot: tuple[tuple[str, int, str], ...] = ()
+
+    def create_then_mutate(
+        prepared: materialized_module._PreparedMaterialization,
+    ) -> tuple[Path, tuple[int, int], materialized_module._OutputParentLock]:
+        nonlocal post_mutation_snapshot
+        staging = original_create(prepared)
+        pattern = "*/ticks.csv.gz" if kind == "ticks" else "*/partition-manifest.json"
+        target = next((source / "partitions").glob(pattern))
+        payload = bytearray(target.read_bytes())
+        payload[-1] ^= 1
+        target.write_bytes(payload)
+        post_mutation_snapshot = _tree_snapshot(source)
+        return staging
+
+    monkeypatch.setattr(
+        materialized_module, "_create_guarded_staging_directory", create_then_mutate
+    )
+    with pytest.raises(DukascopyMaterializationInputError, match=r"target changed|SHA-256"):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    _assert_no_materialization_debris(output)
+    assert not os.path.lexists(validation)
+    assert _tree_snapshot(source) == post_mutation_snapshot
+
+
+def test_guard_cleans_populated_staging_on_keyboard_interrupt(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_copy = materialized_module._copy_verified_payload
+    interrupted = False
+
+    def copy_then_interrupt(
+        source_path: Path,
+        destination: Path,
+        expected_directory_identity: tuple[int, int],
+        expected_state: tuple[int, int, int, int],
+        expected_size: int,
+        expected_sha256: str,
+    ) -> tuple[int, str]:
+        nonlocal interrupted
+        original_copy(
+            source_path,
+            destination,
+            expected_directory_identity,
+            expected_state,
+            expected_size,
+            expected_sha256,
+        )
+        interrupted = True
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(materialized_module, "_copy_verified_payload", copy_then_interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    assert interrupted
+    _assert_no_materialization_debris(output)
+    assert not os.path.lexists(validation)
+
+
+def test_guard_hashes_exact_quarantine_source_consumed_and_cleans_staging(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_verify = materialized_module._verify_source_partition
+    mutated = False
+    post_mutation_snapshot: tuple[tuple[str, int, str], ...] = ()
+
+    def verify_then_replace(
+        batch_directory: Path,
+        partition: DukascopyDerivedPartitionLineageV1,
+        prepared_source: materialized_module._PreparedSourcePartition,
+        planned: DukascopyPartitionPlanV1,
+        summary: DukascopyBatchPartitionV1,
+        plan_sha256: str,
+        batch_run_id: UUID,
+    ) -> Path:
+        nonlocal mutated, post_mutation_snapshot
+        ticks = original_verify(
+            batch_directory,
+            partition,
+            prepared_source,
+            planned,
+            summary,
+            plan_sha256,
+            batch_run_id,
+        )
+        if partition.partition_id == CANONICAL_QUARANTINE_PARTITION_ID and not mutated:
+            original_state = ticks.stat()
+            payload = bytearray(ticks.read_bytes())
+            payload[-1] ^= 1
+            ticks.write_bytes(payload)
+            os.utime(
+                ticks,
+                ns=(original_state.st_atime_ns, original_state.st_mtime_ns),
+            )
+            mutated = True
+            post_mutation_snapshot = _tree_snapshot(source)
+        return ticks
+
+    monkeypatch.setattr(materialized_module, "_verify_source_partition", verify_then_replace)
+    with pytest.raises(DukascopyMaterializationInputError, match="SHA-256 changed while reading"):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    assert mutated
+    _assert_no_materialization_debris(output)
+    assert _tree_snapshot(source) == post_mutation_snapshot
+
+
+def test_guard_cleans_staging_when_validation_destination_appears_during_materialization(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_write_manifest = materialized_module._write_manifest
+
+    def write_then_create_validation(
+        path: Path,
+        manifest: DukascopyMaterializedDatasetManifestV1,
+    ) -> None:
+        original_write_manifest(path, manifest)
+        validation.write_text("concurrent validation\n", encoding="utf-8")
+
+    monkeypatch.setattr(materialized_module, "_write_manifest", write_then_create_validation)
+    with pytest.raises(DukascopyMaterializationInputError, match="appeared during materialization"):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    _assert_no_materialization_debris(output)
+    assert validation.read_text(encoding="utf-8") == "concurrent validation\n"
+
+
+def test_guard_publish_is_atomic_no_replace_and_preserves_concurrent_target(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source, lineage, decision, repository, commit, output, validation = _clone_guard_inputs(
+        fixture, tmp_path
+    )
+    original_publish = materialized_module._publish_staging_no_replace
+    sentinel = output / "sentinel.txt"
+    source_batch = DukascopyBatchManifestV1.model_validate_json(
+        (source / "batch-manifest.json").read_bytes()
+    )
+    holdout_ids = {
+        item.partition_id for item in source_batch.partitions[EXPECTED_INCLUDED_PARTITIONS:]
+    }
+    for partition_id in holdout_ids:
+        holdout = source / "partitions" / partition_id
+        holdout.mkdir()
+        (holdout / "ticks.csv.gz").write_bytes(b"sealed holdout sentinel")
+        (holdout / "partition-manifest.json").write_text(
+            "sealed holdout sentinel\n", encoding="utf-8"
+        )
+    source_before = _tree_snapshot(source)
+    opened_holdout_payloads: list[Path] = []
+    original_os_open = os.open
+
+    def reject_holdout_open(path: str | bytes | os.PathLike[str], flags: int, *args: Any) -> int:
+        candidate = Path(path)
+        if candidate.name == "ticks.csv.gz" and any(
+            part in holdout_ids for part in candidate.parts
+        ):
+            opened_holdout_payloads.append(candidate)
+            raise AssertionError(f"materializer opened holdout payload: {candidate}")
+        return original_os_open(path, flags, *args)
+
+    monkeypatch.setattr(materialized_module.os, "open", reject_holdout_open)
+
+    def create_target_then_publish(
+        staging: Path,
+        destination: Path,
+        prepared: materialized_module._PreparedMaterialization,
+        staging_identity: tuple[int, int],
+        parent_lock: materialized_module._OutputParentLock,
+    ) -> None:
+        assert _tree_snapshot(staging) == _tree_snapshot(fixture.dataset)
+        destination.mkdir()
+        sentinel.write_text("concurrent target\n", encoding="utf-8")
+        original_publish(
+            staging,
+            destination,
+            prepared,
+            staging_identity,
+            parent_lock,
+        )
+
+    monkeypatch.setattr(
+        materialized_module, "_publish_staging_no_replace", create_target_then_publish
+    )
+    with pytest.raises(DukascopyMaterializationInputError, match="appeared before publication"):
+        _run_materialization(
+            fixture,
+            output,
+            source=source,
+            lineage=lineage,
+            decision=decision,
+            repository=repository,
+            commit=commit,
+            validation_report=validation,
+        )
+    assert sentinel.read_text(encoding="utf-8") == "concurrent target\n"
+    assert not _staging_paths(output)
+    assert not os.path.lexists(validation)
+    assert not opened_holdout_payloads
+    assert _tree_snapshot(source) == source_before
+
+
+def test_source_metadata_hash_and_parse_use_the_same_bytes(
+    fixture: Fixture,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = _clone_source(fixture, tmp_path)
+    lineage = DukascopyDerivedLineagePlanV1.model_validate_json(fixture.lineage.read_bytes())
+    batch_manifest = source / "batch-manifest.json"
+    original_read = materialized_module._read_bytes
+    mutated = False
+
+    def read_then_mutate(path: Path, label: str) -> bytes:
+        nonlocal mutated
+        payload = original_read(path, label)
+        if path == batch_manifest and not mutated:
+            document = json.loads(payload)
+            document["partitions"][EXPECTED_INCLUDED_PARTITIONS]["ticks_sha256"] = HEX_C
+            batch_manifest.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+            mutated = True
+        return payload
+
+    monkeypatch.setattr(materialized_module, "_read_bytes", read_then_mutate)
+    _, batch_by_index = _load_source_metadata(source, lineage, fixture.pins)
+    assert mutated
+    assert batch_by_index[EXPECTED_INCLUDED_PARTITIONS].ticks_sha256 == HEX_A
+    assert (
+        json.loads(batch_manifest.read_text(encoding="utf-8"))["partitions"][
+            EXPECTED_INCLUDED_PARTITIONS
+        ]["ticks_sha256"]
+        == HEX_C
+    )
+
+
 def test_materializes_exact_scope_and_keeps_holdout_unread(fixture: Fixture) -> None:
     manifest = json.loads((fixture.dataset / "dataset-manifest.json").read_text())
     report = validate_dukascopy_materialized_dataset(fixture.dataset, pins=fixture.pins)
@@ -1092,8 +2596,7 @@ def test_materializes_exact_scope_and_keeps_holdout_unread(fixture: Fixture) -> 
 def test_source_paths_fail_closed(fixture: Fixture, tmp_path: Path) -> None:
     with pytest.raises(DukascopyMaterializationInputError, match="unsafe source path"):
         _safe_path(fixture.source, "../escape")
-    source = tmp_path / "source"
-    shutil.copytree(fixture.source, source)
+    source = _clone_source(fixture, tmp_path)
     ticks = next((source / "partitions").glob("*/ticks.csv.gz"))
     target = next(path for path in (source / "partitions").glob("*/ticks.csv.gz") if path != ticks)
     ticks.unlink()
@@ -1102,24 +2605,19 @@ def test_source_paths_fail_closed(fixture: Fixture, tmp_path: Path) -> None:
     except OSError as exc:
         pytest.skip(f"file symlinks are unavailable: {exc}")
     with pytest.raises(DukascopyMaterializationInputError, match="symbolic link"):
-        materialize_dukascopy_canonical_dataset(
-            source, fixture.lineage, fixture.decision, tmp_path / "output", pins=fixture.pins
-        )
+        _run_materialization(fixture, tmp_path / "output", source=source)
 
 
 @pytest.mark.parametrize("kind", ["manifest", "ticks"])
 def test_source_manifest_and_hash_tampering_fail_closed(
     fixture: Fixture, tmp_path: Path, kind: str
 ) -> None:
-    source = tmp_path / "source"
-    shutil.copytree(fixture.source, source)
+    source = _clone_source(fixture, tmp_path)
     pattern = "*/partition-manifest.json" if kind == "manifest" else "*/ticks.csv.gz"
     path = next((source / "partitions").glob(pattern))
     path.write_bytes(path.read_bytes() + b"tamper")
     with pytest.raises(DukascopyMaterializationInputError, match=r"SHA-256|size"):
-        materialize_dukascopy_canonical_dataset(
-            source, fixture.lineage, fixture.decision, tmp_path / "output", pins=fixture.pins
-        )
+        _run_materialization(fixture, tmp_path / "output", source=source)
 
 
 def test_validator_rejects_hash_and_unexpected_file(fixture: Fixture, tmp_path: Path) -> None:
@@ -1177,6 +2675,20 @@ def test_validator_rejects_count_and_symlink(fixture: Fixture, tmp_path: Path) -
     assert any(item.startswith("TICKS_FILE_MISSING") for item in report.findings)
 
 
+def test_validator_reports_missing_tick_without_requiring_symlink_privilege(
+    fixture: Fixture,
+    tmp_path: Path,
+) -> None:
+    dataset = _clone_dataset(fixture, tmp_path)
+    manifest = _manifest_document(fixture)
+    ticks = dataset.joinpath(*manifest["partitions"][0]["ticks_path"].split("/"))
+    ticks.unlink()
+
+    report = validate_dukascopy_materialized_dataset(dataset, pins=fixture.pins)
+    assert any(item.startswith("TICKS_FILE_MISSING") for item in report.findings)
+    assert "DATASET_CALLBACK_COUNT_MISMATCH" in report.findings
+
+
 def test_validator_rejects_manifest_contract_tampering(fixture: Fixture, tmp_path: Path) -> None:
     dataset = _clone_dataset(fixture, tmp_path)
     manifest_path = dataset / "dataset-manifest.json"
@@ -1194,6 +2706,21 @@ def _manifest_document(fixture: Fixture) -> dict[str, Any]:
     )
 
 
+def test_approved_path_policy_uses_explicit_v2_pin_contract() -> None:
+    path_fields = {
+        "raw_acquisition_root",
+        "canonical_batch_directory",
+        "lineage_plan_path",
+        "canonical_decision_path",
+        "derived_dataset_directory",
+        "validation_report_path",
+    }
+
+    assert path_fields.isdisjoint(DukascopyMaterializationPinsV1.model_fields)
+    assert path_fields <= DukascopyMaterializationPinsV2.model_fields.keys()
+    assert path_fields.isdisjoint(DukascopyMaterializationPinsV1().model_dump())
+
+
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
@@ -1208,7 +2735,7 @@ def test_pin_contract_rejects_inconsistent_values(
     document = fixture.pins.model_dump(mode="json")
     document[field] = value
     with pytest.raises(ValidationError, match=message):
-        DukascopyMaterializationPinsV1.model_validate(document)
+        DukascopyMaterializationPinsV2.model_validate(document)
 
 
 @pytest.mark.parametrize(
@@ -1411,30 +2938,12 @@ def test_input_pins_and_create_once_paths_fail_closed(fixture: Fixture, tmp_path
             manifest, fixture.pins.model_copy(update={"canonical_batch_run_id": OTHER_RUN_ID})
         )
     with pytest.raises(DukascopyMaterializationInputError, match="already exists"):
-        materialize_dukascopy_canonical_dataset(
-            fixture.source,
-            fixture.lineage,
-            fixture.decision,
-            fixture.dataset,
-            pins=fixture.pins,
-        )
+        _run_materialization(fixture, fixture.dataset)
     missing_parent = tmp_path / "missing" / "dataset"
-    with pytest.raises(DukascopyMaterializationInputError, match="resolve materialization"):
-        materialize_dukascopy_canonical_dataset(
-            fixture.source,
-            fixture.lineage,
-            fixture.decision,
-            missing_parent,
-            pins=fixture.pins,
-        )
-    with pytest.raises(DukascopyMaterializationInputError, match="must not overlap"):
-        materialize_dukascopy_canonical_dataset(
-            fixture.source,
-            fixture.lineage,
-            fixture.decision,
-            fixture.source / "derived",
-            pins=fixture.pins,
-        )
+    with pytest.raises(DukascopyMaterializationInputError, match="destination parent"):
+        _run_materialization(fixture, missing_parent)
+    with pytest.raises(DukascopyMaterializationInputError, match="raw or holdout storage"):
+        _run_materialization(fixture, fixture.source / "derived")
 
 
 def test_validation_report_contract_and_create_once(fixture: Fixture, tmp_path: Path) -> None:
