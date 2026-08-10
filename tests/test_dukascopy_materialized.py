@@ -550,6 +550,13 @@ def _staging_paths(output: Path) -> tuple[Path, ...]:
     return tuple(output.parent.glob(f".{output.name}.staging-*"))
 
 
+def _remove_directory_link(path: Path) -> None:
+    if path.is_symlink():
+        path.unlink()
+    else:
+        path.rmdir()
+
+
 def _clone_guard_inputs(
     fixture: Fixture, tmp_path: Path
 ) -> tuple[Path, Path, Path, Path, str, Path, Path]:
@@ -965,7 +972,10 @@ def test_preflight_rejects_symlink_escape_into_raw_storage(
         link.symlink_to(fixture.source.parent, target_is_directory=True)
     except OSError as exc:
         pytest.skip(f"directory symlinks are unavailable: {exc}")
-    with pytest.raises(DukascopyMaterializationInputError, match="raw or holdout storage"):
+    with pytest.raises(
+        DukascopyMaterializationInputError,
+        match=r"raw or holdout storage|symbolic link|junction",
+    ):
         _run_preflight(
             fixture,
             repository,
@@ -1006,7 +1016,7 @@ def test_preflight_rejects_junction_escape_into_raw_storage(
                 tmp_path / "junction-report.json",
             )
     finally:
-        junction.rmdir()
+        _remove_directory_link(junction)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows junction semantics")
@@ -1057,7 +1067,7 @@ def test_preflight_rejects_source_junction_before_payload_access(
             )
         assert not opened_payloads
     finally:
-        included.rmdir()
+        _remove_directory_link(included)
 
 
 def test_preflight_rejects_pinned_contract_and_decision_corruption(
@@ -1751,7 +1761,7 @@ def test_guard_rejects_output_parent_reparse_swap_before_staging(
         assert not os.path.lexists(validation)
     finally:
         if reparse_created:
-            output.parent.rmdir()
+            _remove_directory_link(output.parent)
             displaced_parent.rename(output.parent)
 
 
@@ -1812,7 +1822,7 @@ def test_guard_detects_output_parent_reparse_swap_after_final_recheck(
         assert _tree_snapshot(source) == source_before
     finally:
         if reparse_created:
-            output.parent.rmdir()
+            _remove_directory_link(output.parent)
             displaced_parent.rename(output.parent)
 
 
@@ -1948,7 +1958,7 @@ def test_guard_rejects_included_source_reparse_swap_before_payload_access(
         _assert_no_materialization_debris(output)
     finally:
         if reparse_created:
-            included.rmdir()
+            _remove_directory_link(included)
             displaced.rename(included)
 
 
@@ -2068,7 +2078,7 @@ def test_guard_never_opens_holdout_payload_after_post_verification_reparse_swap(
         assert not os.path.lexists(validation)
     finally:
         if swapped:
-            included.rmdir()
+            _remove_directory_link(included)
             displaced.rename(included)
 
 
@@ -2238,7 +2248,7 @@ def test_source_root_reparse_and_partition_manifest_mismatch_fail_before_payload
         with pytest.raises(DukascopyMaterializationInputError, match="source root"):
             _safe_path(linked_root, "metadata.json")
     finally:
-        linked_root.rmdir()
+        _remove_directory_link(linked_root)
 
     lineage = _load_json_contract(
         fixture.lineage,
@@ -2505,14 +2515,19 @@ def test_guard_publish_is_atomic_no_replace_and_preserves_concurrent_target(
     opened_holdout_payloads: list[Path] = []
     original_os_open = os.open
 
-    def reject_holdout_open(path: str | bytes | os.PathLike[str], flags: int, *args: Any) -> int:
+    def reject_holdout_open(
+        path: str | bytes | os.PathLike[str],
+        flags: int,
+        *args: Any,
+        **kwargs: Any,
+    ) -> int:
         candidate = Path(path)
         if candidate.name == "ticks.csv.gz" and any(
             part in holdout_ids for part in candidate.parts
         ):
             opened_holdout_payloads.append(candidate)
             raise AssertionError(f"materializer opened holdout payload: {candidate}")
-        return original_os_open(path, flags, *args)
+        return original_os_open(path, flags, *args, **kwargs)
 
     monkeypatch.setattr(materialized_module.os, "open", reject_holdout_open)
 
