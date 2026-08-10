@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO, Literal, cast
+from typing import Any, BinaryIO, Literal, cast
 from uuid import UUID, uuid4
 
 from pydantic import Field, ValidationError, computed_field, model_validator
@@ -108,6 +108,46 @@ APPROVED_VALIDATION_REPORT_PATH = (
 
 class DukascopyMaterializationInputError(ValueError):
     """Raised when canonical materialization cannot be proven safe."""
+
+
+def _windows_ctypes_attribute(name: str) -> Any:  # pragma: no cover - platform adapter
+    """Load a Windows-only ctypes attribute without platform-specific stub leakage."""
+
+    import ctypes
+
+    attribute = getattr(ctypes, name, None)
+    if attribute is None:
+        raise DukascopyMaterializationInputError(
+            f"required Windows ctypes attribute {name} is unavailable"
+        )
+    return attribute
+
+
+def _windows_library(name: str) -> Any:  # pragma: no cover - platform adapter
+    return _windows_ctypes_attribute("WinDLL")(name, use_last_error=True)
+
+
+def _windows_last_error() -> int:  # pragma: no cover - platform adapter
+    return int(_windows_ctypes_attribute("get_last_error")())
+
+
+def _windows_error_message(error_number: int) -> str:  # pragma: no cover - platform adapter
+    return str(_windows_ctypes_attribute("FormatError")(error_number))
+
+
+def _windows_open_osfhandle(handle: int, flags: int) -> int:  # pragma: no cover
+    binary_flag = getattr(os, "O_BINARY", None)
+    if not isinstance(binary_flag, int):
+        raise DukascopyMaterializationInputError("required Windows binary-open flag is unavailable")
+
+    import msvcrt
+
+    opener = getattr(msvcrt, "open_osfhandle", None)
+    if opener is None:
+        raise DukascopyMaterializationInputError(
+            "required Windows CRT handle adapter is unavailable"
+        )
+    return int(opener(handle, flags | binary_flag))
 
 
 class DukascopyMaterializationPinsV1(StrictContract):
@@ -1419,7 +1459,7 @@ def _acquire_output_parent_lock(prepared: _PreparedMaterialization) -> _OutputPa
     if os.name == "nt":  # pragma: no cover - platform adapter
         import ctypes
 
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32 = _windows_library("kernel32")
         create_file = kernel32.CreateFileW
         create_file.argtypes = (
             ctypes.c_wchar_p,
@@ -1442,9 +1482,9 @@ def _acquire_output_parent_lock(prepared: _PreparedMaterialization) -> _OutputPa
         )
         invalid_handle = ctypes.c_void_p(-1).value
         if handle in (None, invalid_handle):
-            error_number = ctypes.get_last_error()
+            error_number = _windows_last_error()
             raise DukascopyMaterializationInputError(
-                f"cannot lock destination parent: {ctypes.FormatError(error_number)}"
+                f"cannot lock destination parent: {_windows_error_message(error_number)}"
             )
         lock = _OutputParentLock(windows_handle=int(handle))
     elif os.name == "posix":  # pragma: no cover - platform adapter
@@ -1487,7 +1527,7 @@ def _close_output_parent_lock(lock: _OutputParentLock) -> None:
     if lock.windows_handle is not None:  # pragma: no cover - platform adapter
         import ctypes
 
-        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32 = _windows_library("kernel32")
         kernel32.CloseHandle(ctypes.c_void_p(lock.windows_handle))
     elif lock.posix_fd is not None:  # pragma: no cover - platform adapter
         with suppress(OSError):
@@ -1664,7 +1704,7 @@ def _windows_handle_identity(handle: int) -> tuple[int, int]:  # pragma: no cove
         )
 
     information = FileIdInformation()
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32 = _windows_library("kernel32")
     get_information = kernel32.GetFileInformationByHandleEx
     get_information.argtypes = (
         ctypes.c_void_p,
@@ -1679,8 +1719,8 @@ def _windows_handle_identity(handle: int) -> tuple[int, int]:  # pragma: no cove
         ctypes.byref(information),
         ctypes.sizeof(information),
     ):
-        error_number = ctypes.get_last_error()
-        raise OSError(error_number, ctypes.FormatError(error_number))
+        error_number = _windows_last_error()
+        raise OSError(error_number, _windows_error_message(error_number))
     identifier = int.from_bytes(bytes(information.file_id.identifier), "little")
     return int(information.volume_serial_number), identifier
 
@@ -1695,7 +1735,7 @@ def _windows_handle_attributes(handle: int) -> int:  # pragma: no cover
         )
 
     information = FileAttributeTagInformation()
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32 = _windows_library("kernel32")
     get_information = kernel32.GetFileInformationByHandleEx
     get_information.argtypes = (
         ctypes.c_void_p,
@@ -1710,15 +1750,15 @@ def _windows_handle_attributes(handle: int) -> int:  # pragma: no cover
         ctypes.byref(information),
         ctypes.sizeof(information),
     ):
-        error_number = ctypes.get_last_error()
-        raise OSError(error_number, ctypes.FormatError(error_number))
+        error_number = _windows_last_error()
+        raise OSError(error_number, _windows_error_message(error_number))
     return int(information.file_attributes)
 
 
 def _close_windows_handle(handle: int) -> None:  # pragma: no cover
     import ctypes
 
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32 = _windows_library("kernel32")
     kernel32.CloseHandle(ctypes.c_void_p(handle))
 
 
@@ -1727,7 +1767,7 @@ def _open_windows_source_directory(  # pragma: no cover
 ) -> int:
     import ctypes
 
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32 = _windows_library("kernel32")
     create_file = kernel32.CreateFileW
     create_file.argtypes = (
         ctypes.c_wchar_p,
@@ -1750,8 +1790,8 @@ def _open_windows_source_directory(  # pragma: no cover
     )
     invalid_handle = ctypes.c_void_p(-1).value
     if handle in (None, invalid_handle):
-        error_number = ctypes.get_last_error()
-        raise OSError(error_number, ctypes.FormatError(error_number), str(directory))
+        error_number = _windows_last_error()
+        raise OSError(error_number, _windows_error_message(error_number), str(directory))
     native_handle = int(handle)
     try:
         attributes = _windows_handle_attributes(native_handle)
@@ -1774,7 +1814,6 @@ def _open_windows_relative_payload(
     filename: str,
 ) -> int:  # pragma: no cover
     import ctypes
-    import msvcrt
 
     class UnicodeString(ctypes.Structure):
         _fields_ = (
@@ -1821,7 +1860,7 @@ def _open_windows_relative_payload(
     )
     io_status = IoStatusBlock()
     file_handle = ctypes.c_void_p()
-    ntdll = ctypes.WinDLL("ntdll", use_last_error=True)
+    ntdll = _windows_library("ntdll")
     nt_create_file = ntdll.NtCreateFile
     nt_create_file.argtypes = (
         ctypes.POINTER(ctypes.c_void_p),
@@ -1855,13 +1894,13 @@ def _open_windows_relative_payload(
         rtl_status_to_error.argtypes = (ctypes.c_long,)
         rtl_status_to_error.restype = ctypes.c_ulong
         error_number = int(rtl_status_to_error(status))
-        raise OSError(error_number, ctypes.FormatError(error_number), filename)
+        raise OSError(error_number, _windows_error_message(error_number), filename)
     native_handle = int(file_handle.value)
     try:
         attributes = _windows_handle_attributes(native_handle)
         if attributes & 0x00000400 or attributes & 0x00000010:
             raise DukascopyMaterializationInputError("included source payload is a reparse point")
-        return msvcrt.open_osfhandle(native_handle, os.O_RDONLY | os.O_BINARY)
+        return _windows_open_osfhandle(native_handle, os.O_RDONLY)
     except BaseException:
         _close_windows_handle(native_handle)
         raise

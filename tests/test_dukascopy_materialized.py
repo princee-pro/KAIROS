@@ -2093,6 +2093,17 @@ def test_windows_anchored_source_handle_reads_exact_file_and_releases_handles(
     assert (displaced / payload.name).read_bytes() == b"anchored source payload"
 
 
+def test_windows_platform_adapters_fail_closed_without_required_symbols(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    with pytest.raises(DukascopyMaterializationInputError, match="missing_test_symbol"):
+        materialized_module._windows_ctypes_attribute("missing_test_symbol")
+
+    monkeypatch.delattr(materialized_module.os, "O_BINARY", raising=False)
+    with pytest.raises(DukascopyMaterializationInputError, match="binary-open flag"):
+        materialized_module._windows_open_osfhandle(1, os.O_RDONLY)
+
+
 @pytest.mark.parametrize(
     ("mutation", "message"),
     [
