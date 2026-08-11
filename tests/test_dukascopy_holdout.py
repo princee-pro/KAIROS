@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import stat
 import subprocess
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -832,6 +833,8 @@ def test_anchored_reader_rejects_handle_identity_and_publication_races(
 
     def wrong_file_identity(descriptor: int) -> os.stat_result:
         status = original_fstat(descriptor)
+        if not stat.S_ISREG(status.st_mode):
+            return status
         values = list(status)
         values[1] += 1
         return os.stat_result(values)

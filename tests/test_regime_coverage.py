@@ -998,8 +998,10 @@ def test_anchored_source_rejects_post_verification_directory_swap_without_openin
     finally:
         regime_module._close_dataset_root_lock(root_lock)
         regime_module._close_dataset_root_lock(root_lock)
-        if included.is_junction() or included.is_symlink():
+        if included.is_junction():
             included.rmdir()
+        elif included.is_symlink():
+            included.unlink()
         if parked.exists():
             parked.rename(included)
 
