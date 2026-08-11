@@ -51,9 +51,10 @@ Windows host using repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`.
 | Materialization authorized | `true` |
 | Performance research ready | `false` |
 
-This closes only the canonical-source gate. No payload was materialized or holdout payload opened.
+At that verification gate, no payload had been materialized and no holdout payload had been opened.
+That historical statement remains part of the verification record.
 
-## Remaining gates
+## Historical next gates recorded on 2026-08-08
 
 1. Run the exact-commit, read-only materialization preflight and preserve its stdout for review.
 2. Materialize only the 522 pre-holdout lineage partitions, applying exactly the approved 5,536-row
@@ -61,3 +62,16 @@ This closes only the canonical-source gate. No payload was materialized or holdo
 3. Validate the derived manifest and prove that no holdout partition or row was read into the
    research dataset.
 4. Review regime coverage and freeze the separate holdout commitment before performance research.
+
+## Current status from the post-materialization handoff
+
+The handoff received on 2026-08-11 records that historical gates 1 through 3 subsequently passed.
+Production materialization at repository commit
+`fa4f7b3e79ea9833bd2429cfa08acb9f3f364ed5` produced 522 derived partitions and
+280,870,803 callbacks after the exact 5,536-row exclusion. Independent validation passed with the
+same partition and callback counts, `findings=[]`, `raw_evidence_read=false`, and
+`holdout_payload_read=false`.
+
+Exactly two blockers remain: `REGIME_COVERAGE_REVIEW_REQUIRED` and
+`SEALED_HOLDOUT_COMMITMENT_REQUIRED`. All 52 final-holdout partitions remain
+`DO_NOT_READ_OR_MATERIALIZE`.

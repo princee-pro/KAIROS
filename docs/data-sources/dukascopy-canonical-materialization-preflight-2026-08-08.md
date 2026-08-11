@@ -1,6 +1,15 @@
 # Dukascopy canonical materialization preflight — 2026-08-08
 
-## Current state
+## Subsequent gate status
+
+The post-materialization handoff received on 2026-08-11 records that the separately authorized
+ADR-0013 production materialization and its independent validation both passed. The current
+non-sensitive outcome is recorded in the
+[post-materialization validation handoff](dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
+The remainder of this document preserves the read-only preflight gate as it existed before those
+operations; it is not a current instruction to rerun them.
+
+## Preflight state recorded on 2026-08-08
 
 The unchanged private canonical-source decision passed read-only verification on the authorized
 Windows host using branch `agent/multiyear-jforex-acquisition` at repository commit
@@ -41,7 +50,7 @@ The canonical-source decision is the exact existing file previously verified wit
 at `2025-01-06T00:00:00.000Z`, the sealed-holdout boundary. The approved
 dataset path therefore cannot be confused with the full raw interval ending in 2026.
 
-## Read-only preflight
+## Historical read-only preflight contract
 
 `scripts/preflight_dukascopy_materialization.py` prints its strict preflight report to standard
 output and never writes that report to disk. It performs no tick-payload hashing, copying,
@@ -61,9 +70,9 @@ transformation, creation, renaming, deletion, or overwrite. Its fail-closed sequ
   existing Windows junction or symbolic-link resolution; and
 - unchanged repository HEAD and clean state again immediately before returning.
 
-The production command must substitute the separately reviewed repository commit containing the
-preflight. It must not derive the expected value from the current checkout, because that would
-defeat the commit pin:
+The reviewed command shape below records how the preflight was required to pin its repository
+commit. It is retained for audit history, not as authorization to rerun the preflight or production
+materializer:
 
 ```powershell
 uv run --no-sync python -B scripts/preflight_dukascopy_materialization.py `
@@ -82,4 +91,5 @@ instant. Under [ADR-0013](../adr/0013-guarded-canonical-materialization.md), the
 materializer does not accept that report as write authority. It reruns the complete guard twice in
 the same process, performs a final compact recheck immediately before exclusive staging, consumes
 only resolved verified state, and publishes atomically without replacement. Production
-materialization remains a separate reviewed action and was not run in this work package.
+materialization remained a separate reviewed action and was not run in this preflight work package.
+Its later reported outcome is recorded in the subsequent gate status above.

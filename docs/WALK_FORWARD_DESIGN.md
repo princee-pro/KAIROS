@@ -26,6 +26,14 @@ indices are not returned by the development splitter. A write-once holdout ledge
 sealed commitment during development. Opening the holdout requires an explicit purpose and produces
 an irreversible audit record; a second opening attempt fails closed.
 
+That generic `HoldoutRecordV1` lifecycle remains the synthetic Foundation 0.4 mechanism. The
+production Dukascopy boundary uses the separate [ADR-0015](adr/0015-metadata-only-sealed-holdout-commitment.md)
+`dukascopy_sealed_holdout_commitment.v1` contract. It commits to exact metadata for source
+partitions 522-573 while performing no open, resolve, stat or hash operation on a holdout tick
+payload. The production contract is SEALED-only; its reserved artifact cannot be read, created or
+opened through the generic ledger. Creating the real commitment still requires a separately
+reviewed command and does not authorize holdout access.
+
 Development folds are chronological and expanding. A purge removes training observations whose
 label interval could overlap a test block. An embargo is an additional gap between the last eligible
 training observation and the first test observation. Tests assert that train and test indices are
@@ -49,6 +57,16 @@ Predicted probabilities are reported in fixed reliability bins with Brier score 
 calibration error. Results are also separated into declared LOW, NORMAL, and HIGH volatility/spread
 regimes. Empty regimes remain explicit instead of being silently omitted.
 
+Before those strategy-conditioned diagnostics may run on production data,
+[ADR-0014](adr/0014-causal-regime-coverage-gate.md) requires a different, descriptive
+regime-coverage gate over the canonical pre-holdout dataset. Its frozen
+policy uses only completed prior eligible UTC days and receives no labels, candidates, trades or
+P&L. Volatility, spread, liquidity/activity, trend/range and stress/calm bands must meet predeclared
+count, share and multi-year floors. The two UTC dates touched by the known 5,536-row quarantine are
+recorded as incomplete and receive neither classification nor causal-history credit. The gate
+cannot inspect final-holdout payloads. Its implementation is complete, but no production report has
+been run or accepted.
+
 Each selected candidate is converted to target-position research orders and passed through the
 existing simulator. The same fold is also evaluated with no-trade, momentum, mean-reversion, and
 breakout controls. Base and adverse cost configurations are separate, hashed scenarios. Gross P&L,
@@ -64,3 +82,7 @@ A synthetic dataset always produces `promotion_eligible=false`, regardless of it
 For licensed data, promotion still requires all outer folds, adverse costs, calibration, regime
 coverage, and transparent after-cost baselines to pass a separately reviewed policy. Foundation 0.4
 does not authorize broker connectivity, paper execution, or live capital.
+
+The production materialization and independent validation results do not change this boundary.
+Until the separately reviewed ADR-0014 regime report and ADR-0015 metadata-only SEALED commitment
+both pass, `performance_research_ready` remains false and no production fitting or tuning may begin.

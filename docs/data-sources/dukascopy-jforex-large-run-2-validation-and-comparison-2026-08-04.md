@@ -9,9 +9,11 @@ partitions byte-identical, and the ADR-0011 canonical decision passed read-only 
 [adjudicated comparison record](dukascopy-jforex-adjudicated-comparison-2026-08-04.md) for the
 recorded results.
 
-Do not start JForex, create a third acquisition, edit either raw batch, materialize derived ticks,
-or inspect final-holdout performance. Repeatability is a data-integrity gate, not evidence of a
-trading edge.
+At this gate, derived materialization was not yet authorized. The record therefore prohibited
+starting JForex, creating a third acquisition, editing either raw batch, materializing derived
+ticks, or inspecting final-holdout performance. Repeatability is a data-integrity gate, not
+evidence of a trading edge. The later materialization outcome is recorded in the
+[post-materialization validation handoff](dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
 
 ## Second acquisition evidence
 
@@ -113,7 +115,7 @@ $Report = Get-Content -LiteralPath $Output -Raw | ConvertFrom-Json
 
 The recorded integrity outcome is 574 byte-identical partitions, zero revised partitions, zero
 findings, and `revision_gate_passed=true`. The canonical-source verification later passed with the
-decision preserved unchanged as `LEGACY_WINDOWS_CRLF_EQUIVALENT`. These results keep
-`performance_research_ready=false`; read-only materialization preflight, derived-data
-materialization and independent validation, regime coverage, and the sealed-holdout commitment
-remain separate gates.
+decision preserved unchanged as `LEGACY_WINDOWS_CRLF_EQUIVALENT`. The post-materialization handoff
+then closed the preflight, derived-materialization, and independent-validation gates.
+`performance_research_ready=false` now has exactly two blockers:
+`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`.

@@ -18,6 +18,10 @@ from kairos.research.contracts import (
 )
 
 ZERO_HASH = "0" * 64
+# Compatibility boundary: existing HoldoutRecordV1 ledgers retain their schema and behavior under
+# every other filename. This name belongs exclusively to the dedicated metadata-rich Dukascopy
+# commitment contract; the generic ledger must never create, parse, or append to it.
+RESERVED_DUKASCOPY_HOLDOUT_COMMITMENT_FILENAME = "holdout-commitment.jsonl"
 
 
 class AuditError(ValueError):
@@ -98,7 +102,16 @@ class HoldoutLedger:
     def __init__(self, path: Path) -> None:
         self.path = path
 
+    def _reject_reserved_commitment_path(self) -> None:
+        candidate = self.path.name.rstrip(" .").casefold()
+        reserved = RESERVED_DUKASCOPY_HOLDOUT_COMMITMENT_FILENAME.casefold()
+        if candidate == reserved:
+            raise AuditError(
+                "reserved Dukascopy holdout commitment requires its dedicated versioned gate"
+            )
+
     def read(self) -> tuple[HoldoutRecordV1, ...]:
+        self._reject_reserved_commitment_path()
         if not self.path.exists():
             return ()
         try:
@@ -129,6 +142,7 @@ class HoldoutLedger:
         holdout_indices: tuple[int, ...],
         sealed_at: datetime,
     ) -> HoldoutRecordV1:
+        self._reject_reserved_commitment_path()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         indices_hash = hashlib.sha256(_canonical(holdout_indices).encode("utf-8")).hexdigest()
         with _single_writer(self.path):
@@ -144,6 +158,7 @@ class HoldoutLedger:
             return record
 
     def open(self, *, purpose: str, opened_at: datetime) -> HoldoutRecordV1:
+        self._reject_reserved_commitment_path()
         with _single_writer(self.path):
             records = self.read()
             if not records:

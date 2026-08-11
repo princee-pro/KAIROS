@@ -55,8 +55,16 @@ being read into a derived artifact.
 - The 5,536-row gap must remain visible in later coverage and regime diagnostics.
 - Any changed batch, report, registry, manifest, size, hash, count, partition grid, or boundary
   blocks the plan.
-- A second complete acquisition and revision comparison remain mandatory.
+- At the freeze gate, a second complete acquisition and revision comparison remained mandatory.
 - No profitability claim, model promotion, Checkpoint 0.5 service, or live execution is authorized.
+
+## Subsequent status received 2026-08-11
+
+The plan's create-once `materialization_state=NOT_MATERIALIZED` value remains an immutable record of
+the freeze gate and is not rewritten. The post-materialization handoff records that its 522
+authorized pre-holdout entries were later materialized and independently validated at 280,870,803
+callbacks after the exact 5,536-row exclusion. All 52 final-holdout partitions remain sealed. See
+the [post-materialization validation handoff](../data-sources/dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
 
 ## Rejected alternatives
 

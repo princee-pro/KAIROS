@@ -57,13 +57,23 @@ using repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`.
 Verification was read-only and left the decision file unchanged. It closes only the canonical-source
 gate; no derived dataset exists as a result of this verification.
 
+## Subsequent materialization evidence received 2026-08-11
+
+The post-materialization handoff records that the selected canonical run was later materialized
+through ADR-0013 at repository commit `fa4f7b3e79ea9833bd2429cfa08acb9f3f364ed5` and
+independently validated. The result contains 522 derived partitions and 280,870,803 callbacks after
+the exact 5,536-row exclusion. The corroborating run remains immutable, and all 52 final-holdout
+partitions remain `DO_NOT_READ_OR_MATERIALIZE`. This subsequent evidence does not rewrite the
+create-once selection decision.
+
 ## Consequences
 
 - Canonical selection is deterministic and auditably bound to the comparison and lineage hashes.
 - The independent run remains preserved as byte-identical corroboration.
 - Any comparison finding, revision, count drift, run-ID collision, lineage mismatch, semantic
   decision change, or unexpected serialization fails closed.
-- Performance research remains blocked until canonical derived bytes and their manifest exist,
-  regime coverage is reviewed, and the sealed-holdout commitment is separately frozen.
+- At selection time, performance research remained blocked until canonical derived bytes and their
+  manifest existed, regime coverage was reviewed, and the sealed-holdout commitment was separately
+  frozen. Materialization and validation later passed; the two review gates remain.
 - This decision is evidence about reproducibility and lineage only; it is not evidence of an edge
   or profitability.

@@ -1,0 +1,2 @@
+tests/fixtures/golden/eurusd_simulation_quotes.jsonl text eol=lf
+frontend/src/data/simulation-results.json text eol=lf

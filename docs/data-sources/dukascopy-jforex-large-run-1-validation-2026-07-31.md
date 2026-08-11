@@ -91,7 +91,7 @@ count, boundary, or row-classification condition differs.
 The report authorizes only the registered transformation. It does not select a canonical
 acquisition, materialize derived ticks, inspect final-holdout performance, or validate an edge.
 
-## Remaining gates
+## Historical next gates at adjudication
 
 1. Run the exact-commit, read-only canonical materialization preflight.
 2. Materialize and independently validate a fully hashed 522-partition derived dataset only after a
@@ -99,3 +99,8 @@ acquisition, materialize derived ticks, inspect final-holdout performance, or va
 3. Review regime coverage with the exclusion visible as missing coverage.
 4. Freeze the sealed-holdout commitment and keep all 52 weeks sealed until the separately approved
    final evaluation.
+
+The post-materialization handoff received on 2026-08-11 records that gates 1 and 2 subsequently
+passed. Exactly two blockers remain: `REGIME_COVERAGE_REVIEW_REQUIRED` and
+`SEALED_HOLDOUT_COMMITMENT_REQUIRED`. See the
+[post-materialization validation handoff](dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).

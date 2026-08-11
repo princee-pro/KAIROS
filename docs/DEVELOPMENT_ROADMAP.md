@@ -54,15 +54,29 @@
   at repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`. Its SHA-256 is
   `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`, its serialization is
   `LEGACY_WINDOWS_CRLF_EQUIVALENT`, and all 574 source partitions remain `BYTE_IDENTICAL`.
-  Materialization is authorized, but `performance_research_ready=false`.
-- All five production paths are approved. ADR-0013 makes production materialization a guarded
+  That gate authorized later materialization but left `performance_research_ready=false`.
+- All five ADR-0013 materialization paths were approved. ADR-0013 makes production materialization a guarded
   same-process operation: it reruns the complete preflight, rechecks immediately before staging,
   consumes only verified resolved inputs, and atomically refuses to replace a concurrent target.
-- Remaining gates are the repository-pinned read-only materialization preflight, create-once
-  derived materialization and independent validation, regime-coverage review, and sealed-holdout
-  commitment. Raw evidence remains immutable, all 52 holdout partitions remain
-  `DO_NOT_READ_OR_MATERIALIZE`, and performance research stays blocked until every applicable gate
-  passes.
+- The post-materialization handoff received on 2026-08-11 records production materialization
+  `PASS` at repository commit `fa4f7b3e79ea9833bd2429cfa08acb9f3f364ed5`: 522 derived
+  partitions, 280,870,803 callbacks, and the exact approved 5,536-row exclusion. Independent
+  validation passed for the same 522 partitions and callback count with `findings=[]`,
+  `raw_evidence_read=false`, and `holdout_payload_read=false`.
+- Raw evidence remains immutable and all 52 holdout partitions remain
+  `DO_NOT_READ_OR_MATERIALIZE`. `performance_research_ready=false` now has exactly two blockers:
+  `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`.
+- ADR-0014 implements the frozen causal regime-coverage policy and create-once report gate. The
+  exact two quarantine-affected UTC dates receive neither classification nor rolling-history
+  credit, and the gate structurally excludes the final holdout. The production review has not run.
+- ADR-0015 implements the separate metadata-only SEALED commitment and read-only digest verifier.
+  It commits to exactly source partitions 522-573 without opening, resolving, statting or hashing
+  their tick payloads. The production commitment has not been created.
+- Gate implementation does not close either blocker. The next step is separate human review of the
+  final commit, policy, proposed paths, exact commands, UTC seal timestamp and operating host.
+- A design-only proposal for a future append-only research journal and evidence ledger is recorded
+  separately. It does not authorize implementation, model fitting, holdout access, or Checkpoint
+  0.5 work.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

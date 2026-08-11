@@ -12,8 +12,8 @@ adjudication. Both adjudications passed against the exact frozen scope, and the 
 lineage remains frozen. The quarantine-aware comparison subsequently passed with all 574
 partitions byte-identical. The ADR-0011 canonical-source decision then passed read-only verification
 on 2026-08-08 as an exact `LEGACY_WINDOWS_CRLF_EQUIVALENT` file. This historical acquisition
-preflight is superseded for current next-step instructions by the
-[canonical materialization preflight](dukascopy-canonical-materialization-preflight-2026-08-08.md).
+preflight is superseded for current status by the
+[post-materialization validation handoff](dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
 
 This is an acquisition and evidence plan, not a claim that EUR/USD is predictable or profitable.
 The final holdout remains unopened, and no pilot data may be used to fit, tune, rank, or promote a
@@ -135,7 +135,7 @@ The PDFs and manifest remain outside Git. This is an evidence-integrity pass, no
 - Opening it later requires a separately reviewed purpose and produces the irreversible audit record
   required by the Foundation 0.4 holdout controls.
 
-## Exact next external handoff
+## Historical next external handoff
 
 Keep JForex closed. Preserve both full batches, all targeted evidence packages, both passed
 adjudication reports, the comparison, frozen lineage plan, and verified canonical decision
@@ -143,3 +143,7 @@ unchanged. Pull the reviewed branch and run only the exact-commit, read-only pre
 [canonical materialization preflight](dukascopy-canonical-materialization-preflight-2026-08-08.md).
 Do not run the production materializer, edit raw rows, weaken the validator, impute the anomaly,
 inspect holdout performance, or treat adjudication or repeatability as evidence of profitability.
+
+Those instructions record the boundary before materialization authorization and are not a current
+request to rerun either entry point. The production dataset and independent validation later passed;
+only `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED` remain.

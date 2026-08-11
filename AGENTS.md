@@ -48,9 +48,20 @@ without valid out-of-sample evidence.
   repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`; its SHA-256 is
   `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`, its
   serialization is `LEGACY_WINDOWS_CRLF_EQUIVALENT`, and all 574 partitions remain
-  `BYTE_IDENTICAL`. Materialization is authorized, raw evidence remains immutable, and the holdout
-  remains `DO_NOT_READ_OR_MATERIALIZE`. No derived ticks have been materialized and
-  `performance_research_ready` remains false.
+  `BYTE_IDENTICAL`. That gate authorized later materialization; raw evidence remains immutable, and
+  the holdout remains `DO_NOT_READ_OR_MATERIALIZE`. The post-materialization handoff received on
+  2026-08-11 records a production materialization `PASS` at repository commit
+  `fa4f7b3e79ea9833bd2429cfa08acb9f3f364ed5`. The canonical run produced 522 derived
+  partitions and 280,870,803 callbacks after the exact approved 5,536-row exclusion; all 52
+  final-holdout partitions remained sealed. Independent validation also passed for all 522
+  partitions and 280,870,803 callbacks, with exactly 5,536 quarantined rows, `findings=[]`,
+  `raw_evidence_read=false`, and `holdout_payload_read=false`. The validation-report SHA-256 is
+  `ebf217d4a6d5154022a5e5b7616c6f2de9887121a4dc85dd402d728ce7cc13aa`.
+  `performance_research_ready` remains false with exactly two blockers:
+  `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`.
+  ADR-0014 and ADR-0015 now implement fixture-tested, production-pinned gates for those two
+  blockers. The real production regime review has not run and the real sealed-holdout commitment
+  has not been created; implementation alone closes neither blocker.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -86,13 +97,16 @@ npm run build
 
 Preserve both full batches, both failed raw validation reports, both passed adjudication reports,
 the adjudicated comparison, three targeted anomaly observations, frozen lineage plan, storage
-route, unchanged Java exporter, and verified canonical decision. Preserve the five approved
-production paths and run only the repository-pinned, read-only materialization preflight on the
-authorized host. It must not open tick payloads or create, rename, delete, overwrite, or materialize
-anything.
-After its output is independently reviewed, production materialization still requires a separate
-authorization and must use the ADR-0013 guarded same-process entry point. Keep all 52 final-holdout
-partitions sealed. Do not start another acquisition, run
-JForex, weaken raw validation, edit or delete raw evidence, impute the bad interval, fit or tune a
-strategy, run the production materializer, implement Checkpoint 0.5 services, open the final
-holdout, or promote a model without a separate reviewed decision.
+route, unchanged Java exporter, verified canonical decision, canonical derived dataset and
+manifest, and passed independent validation report. Do not rerun the production preflight,
+materializer, or validator as routine work, and do not replace or mutate any create-once output.
+
+The only remaining performance-research blockers are
+`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Their implementation is
+complete. The next work is limited to separate human review of the final committed gates, frozen
+policy, exact commands, approved host and proposed create-once destinations. Do not run either
+production gate without that explicit approval, and do not inspect final-holdout payloads. Keep all
+52 final-holdout partitions sealed. Do not start another acquisition, run JForex, weaken raw
+validation, edit or delete raw evidence, impute the bad interval, fit or tune a strategy, implement
+Checkpoint 0.5 services, open the final holdout, or promote a model without a separate reviewed
+decision.

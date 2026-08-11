@@ -40,6 +40,12 @@ This repository currently contains:
   destination-safe materialization preflight that never opens tick payloads;
 - an ADR-0013 guarded production materializer that reruns that full guard in-process, rechecks
   immutable state immediately before staging, and publishes create-once output without replacement;
+- a verified post-materialization record for 522 canonical pre-holdout partitions and an
+  independently passed validation report, while all 52 final-holdout partitions remain sealed;
+- an ADR-0014 causal descriptive regime-coverage gate with a hash-frozen policy and conservative
+  treatment of the two UTC dates touched by the registered quarantine;
+- an ADR-0015 metadata-only, create-once production holdout commitment and independent verifier
+  whose code path never opens, resolves, stats, or hashes a final-holdout tick payload;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -184,6 +190,58 @@ quarantine. It does not materialize a new tick dataset, open holdout tick files,
 pass, or authorize performance research. See
 [`ADR-0010`](docs/adr/0010-pre-holdout-logical-lineage-freeze.md).
 
+## Future production evidence gates (not run)
+
+The ADR-0014 regime review and ADR-0015 metadata-only SEALED commitment are implemented and tested
+with repository fixtures. Neither real production action was run in this work package. Do not run
+either command until a human review separately approves the final commit, exact command, approved
+host and proposed output. Replace each angle-bracket placeholder with the independently reviewed
+value; do not paste a guessed or abbreviated commit.
+
+The future regime review reads only the 522 manifested pre-holdout derived payloads and creates one
+report at
+`D:\KAIROS_PRIVATE\validation\canonical-derived-a050ef31-1133-4afe-b833-aecfc0cb6a1a\regime-coverage-report.json`:
+
+```powershell
+uv run --no-sync python -B scripts/review_dukascopy_regime_coverage.py `
+  --repository-root "." `
+  --expected-repository-commit "<FINAL_GATE_COMMIT>"
+```
+
+The future holdout command reads only already-recorded metadata and creates one SEALED record at
+`D:\KAIROS_PRIVATE\validation\sealed-holdout-a050ef31-1133-4afe-b833-aecfc0cb6a1a\holdout-commitment.jsonl`:
+
+```powershell
+uv run --no-sync python -B scripts/seal_dukascopy_holdout_commitment.py `
+  --repository-root "." `
+  --expected-repository-commit "<FINAL_GATE_COMMIT>" `
+  --sealed-at "<APPROVED_UTC_SEAL_TIMESTAMP>"
+```
+
+After a different reviewer records the exact created-file SHA-256, verification is metadata-only:
+
+```powershell
+uv run --no-sync python -B scripts/verify_dukascopy_holdout_commitment.py `
+  --reviewed-file-sha256 "<INDEPENDENTLY_REVIEWED_COMMITMENT_FILE_SHA256>" `
+  --expected-gate-repository-commit "<FINAL_GATE_COMMIT>"
+```
+
+The regime review is intentionally long-running: it reads and classifies the full 280,870,803-row
+pre-holdout dataset and then rechecks every manifested payload before publication. It has no resume
+or checkpoint mode. Do not launch it as a routine smoke test, do not start a second copy, and do not
+delete or replace any partial or final report after an interruption. An unexpected artifact at the
+proposed path is a reviewed-recovery event. The holdout commitment follows the same create-once
+recovery rule: a partial file remains in place for independent inspection and must never be
+silently removed, repaired, overwritten or retried.
+
+A separately accepted regime `PASS` can close only `REGIME_COVERAGE_REVIEW_REQUIRED`. Creating,
+independently verifying and accepting the SEALED record can close only
+`SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Until both reviewed decisions are recorded,
+`performance_research_ready=false`; neither operation authorizes opening
+the holdout, model fitting, tuning, Checkpoint 0.5 work, or profitability claims. See
+[`ADR-0014`](docs/adr/0014-causal-regime-coverage-gate.md) and
+[`ADR-0015`](docs/adr/0015-metadata-only-sealed-holdout-commitment.md).
+
 ## Run the cost-aware golden scenario
 
 ```bash
@@ -240,8 +298,8 @@ tools/dukascopy-jforex/ historical-only official-API pilot and partitioned expor
 
 ## Next approved work
 
-Foundation 0.4 mechanics are complete, but real performance research still requires a licensed,
-point-in-time EUR/USD historical dataset with defensible availability timestamps and spread data.
+Foundation 0.4 mechanics are complete. The canonical pre-holdout Dukascopy dataset has been
+materialized and independently validated, but performance research remains evidence-gated.
 Dukascopy Support supplied written permission on 2026-07-21 for the private research uses described
 by the user and directed the project to its official JForex Strategy API. Two private one-week API
 acquisitions passed the technical contract on 2026-07-22 and returned byte-identical tick payloads;
@@ -283,18 +341,26 @@ passed read-only verification at commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1
 `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`, its serialization is
 `LEGACY_WINDOWS_CRLF_EQUIVALENT`, and all 574 partitions remain `BYTE_IDENTICAL`. The canonical
 batch is `a050ef31-1133-4afe-b833-aecfc0cb6a1a`; the corroborating batch is
-`ea2f9510-7f20-4c6a-b3f7-c5c04c499685`. Raw evidence remains immutable, the holdout remains
-`DO_NOT_READ_OR_MATERIALIZE`, materialization is authorized, and `performance_research_ready`
-remains `false`.
+`ea2f9510-7f20-4c6a-b3f7-c5c04c499685`. Raw evidence remains immutable and the holdout remains
+`DO_NOT_READ_OR_MATERIALIZE`.
 
-All five production paths are approved. The next external action is still only the read-only,
-exact-commit materialization preflight documented in the
-[`canonical materialization preflight`](docs/data-sources/dukascopy-canonical-materialization-preflight-2026-08-08.md).
-[`ADR-0013`](docs/adr/0013-guarded-canonical-materialization.md) closes the
-preflight-to-staging process gap in code, but production materialization still requires a separate
-reviewed authorization and was not run. Performance research remains blocked
-until a canonical derived dataset is materialized and independently validated, regime coverage is
-reviewed, and the holdout commitment is frozen. The 52-week final holdout remains sealed.
-Checkpoint 0.5 remains locked; data acquisition and reproducibility do not establish a trading
-edge. The approved interval, capacity, evidence, and holdout roles are recorded in the
+The post-materialization handoff received on 2026-08-11 records production materialization `PASS`
+at exact repository commit `fa4f7b3e79ea9833bd2429cfa08acb9f3f364ed5`. The canonical run
+produced 522 derived partitions and 280,870,803 callbacks after exactly 5,536 registered rows were
+excluded. Independent validation passed for the same 522 partitions and 280,870,803 callbacks,
+with `findings=[]`, `raw_evidence_read=false`, and `holdout_payload_read=false`. The validation
+report SHA-256 is
+`ebf217d4a6d5154022a5e5b7616c6f2de9887121a4dc85dd402d728ce7cc13aa`. See the
+[`post-materialization validation record`](docs/data-sources/dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
+
+`performance_research_ready` remains `false` with exactly two blockers:
+`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. The next approved work
+has implemented those two gates in code and fixtures, but neither production gate has run. The next
+step is limited to separate human review of the final commit and exact future commands; it must not
+open the 52-week final holdout. Checkpoint 0.5 remains locked, and neither materialization,
+validation, nor gate implementation establishes a trading edge. A
+design-only, non-authorizing proposal for a future append-only research journal and evidence ledger
+is recorded in
+[`RESEARCH_JOURNAL_EVIDENCE_LEDGER_DESIGN.md`](docs/RESEARCH_JOURNAL_EVIDENCE_LEDGER_DESIGN.md).
+The approved interval, capacity, evidence, and holdout roles remain recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

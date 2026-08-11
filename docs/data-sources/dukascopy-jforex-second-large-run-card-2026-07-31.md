@@ -8,8 +8,8 @@
 
 The ADR-0010 logical lineage gate passed independent reconciliation. It contains exactly 522
 pre-holdout partitions, excludes exactly 5,536 registered rows from partition
-`p00509_20241007_20241014`, and contains no final-holdout partition. No tick dataset has been
-materialized and performance research remains blocked.
+`p00509_20241007_20241014`, and contains no final-holdout partition. At issuance, no tick dataset
+had been materialized and performance research remained blocked.
 
 One independent second 574-partition acquisition may proceed only after the read-only Stage 7A
 preflight below passes and its complete output is reviewed. This card does not authorize strategy
@@ -195,3 +195,8 @@ The second batch completed and independently reproduced the exact registered raw
 adjudication passed. At issuance, partition-by-partition revision comparison was still required.
 That comparison and the later canonical-source verification subsequently passed; this historical
 run card does not authorize materialization or performance research.
+
+The separately authorized production materialization and independent validation later passed, as
+recorded in the
+[post-materialization validation handoff](dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
+The table above remains the immutable logical-lineage state at issuance and is not rewritten.

@@ -1,0 +1,125 @@
+{
+  "schema_version": "dukascopy_regime_coverage_policy.v1",
+  "bucket_hours": 24,
+  "minimum_causal_history_days": 60,
+  "rolling_history_days": 252,
+  "lower_quantile_bps": 2000,
+  "upper_quantile_bps": 8000,
+  "extreme_quantile_bps": 9500,
+  "minimum_years_meeting_observation_floor": 10,
+  "minimum_classified_days_per_year": 180,
+  "maximum_missing_weekdays_per_year": 8,
+  "maximum_consecutive_missing_weekdays": 3,
+  "known_quarantine_action": "EXCLUDE_AFFECTED_UTC_DAYS_FROM_CLASSIFICATION_AND_CAUSAL_HISTORY",
+  "known_quarantine_partition_id": "p00509_20241007_20241014",
+  "known_quarantine_from_utc": "2024-10-09T23:05:00Z",
+  "known_quarantine_to_exclusive_utc": "2024-10-10T01:00:00.055Z",
+  "known_quarantined_row_count": 5536,
+  "required_regimes": [
+    {
+      "dimension": "VOLATILITY",
+      "regime": "LOW",
+      "minimum_observation_count": 50,
+      "minimum_share_bps": 500,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "VOLATILITY",
+      "regime": "NORMAL",
+      "minimum_observation_count": 200,
+      "minimum_share_bps": 3000,
+      "minimum_calendar_year_count": 8
+    },
+    {
+      "dimension": "VOLATILITY",
+      "regime": "HIGH",
+      "minimum_observation_count": 50,
+      "minimum_share_bps": 500,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "SPREAD",
+      "regime": "TIGHT",
+      "minimum_observation_count": 50,
+      "minimum_share_bps": 500,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "SPREAD",
+      "regime": "TYPICAL",
+      "minimum_observation_count": 200,
+      "minimum_share_bps": 3000,
+      "minimum_calendar_year_count": 8
+    },
+    {
+      "dimension": "SPREAD",
+      "regime": "WIDE",
+      "minimum_observation_count": 50,
+      "minimum_share_bps": 500,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "LIQUIDITY_ACTIVITY",
+      "regime": "THIN",
+      "minimum_observation_count": 50,
+      "minimum_share_bps": 500,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "LIQUIDITY_ACTIVITY",
+      "regime": "NORMAL",
+      "minimum_observation_count": 200,
+      "minimum_share_bps": 3000,
+      "minimum_calendar_year_count": 8
+    },
+    {
+      "dimension": "LIQUIDITY_ACTIVITY",
+      "regime": "ACTIVE",
+      "minimum_observation_count": 50,
+      "minimum_share_bps": 500,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "TREND_RANGE",
+      "regime": "RANGE",
+      "minimum_observation_count": 50,
+      "minimum_share_bps": 500,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "TREND_RANGE",
+      "regime": "MIXED",
+      "minimum_observation_count": 200,
+      "minimum_share_bps": 3000,
+      "minimum_calendar_year_count": 8
+    },
+    {
+      "dimension": "TREND_RANGE",
+      "regime": "TREND",
+      "minimum_observation_count": 50,
+      "minimum_share_bps": 500,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "STRESS",
+      "regime": "CALM",
+      "minimum_observation_count": 30,
+      "minimum_share_bps": 200,
+      "minimum_calendar_year_count": 5
+    },
+    {
+      "dimension": "STRESS",
+      "regime": "ORDINARY",
+      "minimum_observation_count": 500,
+      "minimum_share_bps": 4000,
+      "minimum_calendar_year_count": 8
+    },
+    {
+      "dimension": "STRESS",
+      "regime": "STRESS",
+      "minimum_observation_count": 30,
+      "minimum_share_bps": 100,
+      "minimum_calendar_year_count": 5
+    }
+  ]
+}
