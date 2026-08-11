@@ -544,22 +544,25 @@ def _file_state(stat_result: os.stat_result) -> _FileState:
     )
 
 
-def _windows_library(name: str) -> Any:  # pragma: no cover - platform adapter
+def _windows_ctypes_attribute(name: str) -> Any:  # pragma: no cover - platform adapter
     import ctypes
 
-    return ctypes.WinDLL(name, use_last_error=True)
+    attribute = getattr(ctypes, name, None)
+    if attribute is None:
+        raise RegimeCoverageInputError(f"required Windows ctypes attribute {name} is unavailable")
+    return attribute
+
+
+def _windows_library(name: str) -> Any:  # pragma: no cover - platform adapter
+    return _windows_ctypes_attribute("WinDLL")(name, use_last_error=True)
 
 
 def _windows_last_error() -> int:  # pragma: no cover - platform adapter
-    import ctypes
-
-    return int(ctypes.get_last_error())
+    return int(_windows_ctypes_attribute("get_last_error")())
 
 
 def _windows_error_message(error_number: int) -> str:  # pragma: no cover - platform adapter
-    import ctypes
-
-    return str(ctypes.FormatError(error_number))
+    return str(_windows_ctypes_attribute("FormatError")(error_number))
 
 
 def _windows_open_osfhandle(handle: int, flags: int) -> int:  # pragma: no cover
