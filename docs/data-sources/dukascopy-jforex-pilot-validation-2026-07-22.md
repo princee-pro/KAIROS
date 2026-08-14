@@ -1,5 +1,10 @@
 # Dukascopy JForex one-week pilot validation
 
+> Historical pilot evidence. Its `performance_research_ready=false` and blocker values describe
+> this one-week artifact and remain correct; its “next” steps and commands are not current authority.
+> Do not rerun the acquisition or production validators. See the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 ## Technical summary
 
 The two private JForex acquisitions pass the KAIROS acquisition contract. Each contains exactly

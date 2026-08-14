@@ -1,0 +1,388 @@
+{
+  "abstention": {
+    "coverage_risk_ranking": "DESCENDING_ABS_P_UP_MINUS_0_5_THEN_FORECAST_ID",
+    "fitted_threshold_scope": "ACTIVE_TRAINING_IDS_ONLY",
+    "full_population_scoring_probability": "0.5",
+    "output_union": [
+      "FORECAST",
+      "ABSTAIN"
+    ],
+    "primary_reasons": [
+      "DATA_QUALITY_FAILURE",
+      "SOURCE_CONFLICT",
+      "SOURCE_STALE",
+      "REGIME_UNSUPPORTED",
+      "INSUFFICIENT_EVIDENCE",
+      "OUT_OF_DISTRIBUTION",
+      "HIGH_UNCERTAINTY"
+    ],
+    "scheduled_accounting": "TOTAL_GRID_EQUALS_Q0_LESS_ABSTAIN_PLUS_Q0_PRESENT_FORECAST_PLUS_Q0_PRESENT_ABSTAIN",
+    "valid_label_coverage_levels_percent": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100
+    ]
+  },
+  "benchmark_library": {
+    "economic_controls": [
+      "NO_TRADE_V1",
+      "CAUSAL_MOMENTUM_V1",
+      "CAUSAL_MEAN_REVERSION_V1"
+    ],
+    "predictive_benchmarks": [
+      "ZERO_CHANGE_V1",
+      "LAST_COMPLETED_HORIZON_PERSISTENCE_V1",
+      "EXPANDING_UNCONDITIONAL_V1",
+      "EXPANDING_CONDITIONAL_V1",
+      "AR1_V1",
+      "RIDGE_RETURN_V1",
+      "LOGISTIC_DIRECTION_V1"
+    ],
+    "predictive_benchmarks_are_economic_comparators": true
+  },
+  "canonicalization": {
+    "encoding": "UTF-8",
+    "json_contract_hash_excludes": [
+      "specification_contract_sha256"
+    ],
+    "json_contract_serialization": "KAIROS_CANONICAL_JSON_V1",
+    "line_endings": "LF",
+    "normalization": "NFC",
+    "terminal_newline_count": 1
+  },
+  "champion_governance": {
+    "automatic_pointer_transition_allowed": false,
+    "non_none_rollback_requires_unretired_historical_champion": true,
+    "pointer_event_mappings": [
+      "NONE->CHAMPION:SELECT:ROLLBACK_NONE",
+      "A->B:REPLACE:ROLLBACK_A",
+      "B->A:ROLLBACK:ROLLBACK_B",
+      "A->NONE:CLEAR:ROLLBACK_NONE"
+    ],
+    "pre_holdout_confirmation_is_terminal": true,
+    "status_is_current_pointer": false
+  },
+  "clock_contract": {
+    "admissibility_rule": "available_time <= decision_time",
+    "canonical_fractional_digits": 6,
+    "decision_clock": "decision_time",
+    "event_time_fallback_for_available_time": false,
+    "historical_ingested_time_is_causal_gate": false,
+    "legacy_received_time_is_ingested_time": false,
+    "source_clocks": [
+      "event_time",
+      "available_time",
+      "ingested_time"
+    ],
+    "timezone": "UTC"
+  },
+  "cost_scenarios": [
+    {
+      "commission_usd_per_million_per_fill": "15",
+      "execution_latency_ms": 0,
+      "fixed_slippage_bps_per_fill": "0.20",
+      "long_financing_bps_per_crossed_utc_date": "0.50",
+      "rejection_probability": "0.00",
+      "scenario_id": "BASE_V1",
+      "short_financing_bps_per_crossed_utc_date": "0.50",
+      "spread_multiplier": "1.0",
+      "stochastic_slippage_bps": "0.00"
+    },
+    {
+      "commission_usd_per_million_per_fill": "40",
+      "execution_latency_ms": 250,
+      "fixed_slippage_bps_per_fill": "0.90",
+      "long_financing_bps_per_crossed_utc_date": "1.00",
+      "rejection_probability": "0.05",
+      "scenario_id": "ADVERSE_V1",
+      "short_financing_bps_per_crossed_utc_date": "1.00",
+      "spread_multiplier": "1.5",
+      "stochastic_slippage_bps": "0.00"
+    },
+    {
+      "commission_usd_per_million_per_fill": "90",
+      "execution_latency_ms": 1000,
+      "fixed_slippage_bps_per_fill": "2.30",
+      "long_financing_bps_per_crossed_utc_date": "2.00",
+      "rejection_probability": "0.10",
+      "scenario_id": "STRESS_V1",
+      "short_financing_bps_per_crossed_utc_date": "2.00",
+      "spread_multiplier": "2.0",
+      "stochastic_slippage_bps": "0.00"
+    }
+  ],
+  "dataset_scope": {
+    "canonical_acquisition_run_id": "a050ef31-1133-4afe-b833-aecfc0cb6a1a",
+    "dataset_manifest_file_sha256": "49d97aa67842d7c65fc16d2c0bbfc4e05245d656055ec9ec525021e7a7ddd90b",
+    "development": {
+      "from_utc": "2015-01-05T00:00:00.000000Z",
+      "partition_count": 469,
+      "to_exclusive_utc": "2024-01-01T00:00:00.000000Z"
+    },
+    "final_holdout": {
+      "from_utc": "2025-01-06T00:00:00.000000Z",
+      "in_scope": false,
+      "partition_count": 52,
+      "status": "SEALED",
+      "to_exclusive_utc": "2026-01-05T00:00:00.000000Z"
+    },
+    "pre_holdout_validation": {
+      "from_utc": "2024-01-01T00:00:00.000000Z",
+      "partition_count": 53,
+      "to_exclusive_utc": "2025-01-06T00:00:00.000000Z",
+      "use_count": 1
+    },
+    "validation_report_file_sha256": "ebf217d4a6d5154022a5e5b7616c6f2de9887121a4dc85dd402d728ce7cc13aa"
+  },
+  "execution_randomness": {
+    "adverse_and_stress_common_seed_count": 256,
+    "base_is_deterministic": true,
+    "opportunity_key": "SPEC_SEGMENT_TIMING_HORIZON_DECISION_TRANSITION_LEG_STREAM_SEED",
+    "opportunity_key_excludes_cost_scenario": true,
+    "opportunity_key_excludes_model_and_order_id": true,
+    "seed_indices": "0..255",
+    "transition_legs": [
+      "REDUCE_OR_CLOSE=0",
+      "OPEN_OR_INCREASE=1"
+    ]
+  },
+  "feature_registry": {
+    "admitted_status": "ADMISSIBLE",
+    "initial_families": [
+      "PRICE_RETURN_STATE",
+      "VOLATILITY_STATE",
+      "SPREAD_ACTIVITY_STATE",
+      "TREND_RANGE_STATE",
+      "TIME_STATE_UTC",
+      "PRIOR_COMPLETED_REGIME_STATE"
+    ],
+    "status_transitions": [
+      "PROPOSED->ADMISSIBLE",
+      "PROPOSED->REJECTED",
+      "ADMISSIBLE->RETIRED"
+    ]
+  },
+  "foundation": {
+    "attestation_contract_sha256": "0706ea7b63de2667db0d897c8bc76c91505080bb18e76647a11f3d897975f53c",
+    "attestation_file_sha256": "b37a1ae2bbfb3998e2b57ea4850c5175c9083ac9df89c35c02e688f6347ee4be",
+    "attestation_repository_commit": "d771e8d8da9bc6e230863bb2999fecc92725b755",
+    "foundation_base_commit": "c62994cc4c5e09f8a13940cbfbc81ca31a975c42",
+    "holdout_action": "DO_NOT_READ_OR_MATERIALIZE",
+    "materialization_repository_commit": "fa4f7b3e79ea9833bd2429cfa08acb9f3f364ed5",
+    "negative_authorities": {
+      "broker_connectivity_authorized": false,
+      "capital_deployment_authorized": false,
+      "execution_authorized": false,
+      "final_holdout_open_authorized": false,
+      "live_trading_authorized": false,
+      "model_promotion_authorized": false,
+      "predictive_value_established": false,
+      "profitable_strategy_established": false
+    },
+    "performance_research_ready": true,
+    "readiness_scope": "CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY"
+  },
+  "horizons": [
+    {
+      "duration_seconds": 300,
+      "horizon_id": "PT5M"
+    },
+    {
+      "duration_seconds": 3600,
+      "horizon_id": "PT1H"
+    },
+    {
+      "duration_seconds": 14400,
+      "horizon_id": "PT4H"
+    },
+    {
+      "duration_seconds": 86400,
+      "horizon_id": "PT24H"
+    }
+  ],
+  "label_family": {
+    "binary_projection": "up = 1 if return_bps > 0 else 0",
+    "cost_conditioned": false,
+    "decimal_precision": 34,
+    "endpoint_tolerance_seconds": 30,
+    "endpoint_watermark_rule": "TARGET_PLUS_TOLERANCE_PLUS_TIMING_SCENARIO_DELAY",
+    "formula": "quantize(10000 * (mid(qh) / mid(q0) - 1), 1e-12)",
+    "label_available_time_rule": "ENDPOINT_SELECTION_WATERMARK_FOR_EVERY_STATUS",
+    "label_id": "future_mid_return",
+    "label_version": 1,
+    "price": "MIDPOINT",
+    "quantization": "1e-12",
+    "rounding": "ROUND_HALF_EVEN"
+  },
+  "manifest_path": "policies/kairos-phase-1a-specification-manifest-v1.json",
+  "metrics": {
+    "calibration_bin_count": 10,
+    "calibration_fitter_allowed": false,
+    "economic_diagnostics_are_selection_objectives": false,
+    "horizon_averaging_for_promotion": false,
+    "inner_selection_timing_aggregation": "WORST_SCENARIO",
+    "primary": "FULL_POPULATION_BINARY_BRIER_SCORE",
+    "secondary": [
+      "BINARY_LOG_LOSS",
+      "RETURN_BPS_MAE",
+      "RETURN_BPS_RMSE",
+      "BALANCED_DIRECTIONAL_ACCURACY",
+      "ECE_10_EQUAL_WIDTH_BINS",
+      "MAX_CALIBRATION_GAP",
+      "CALIBRATION_SLOPE_INTERCEPT"
+    ],
+    "secondary_population_forms": [
+      "FULL_POPULATION",
+      "FORECAST_ONLY"
+    ]
+  },
+  "normative_document": {
+    "canonical_bytes": "UTF-8_NFC_LF_NO_BOM_ONE_FINAL_NEWLINE",
+    "path": "docs/PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md",
+    "sha256": "f232b716f9c27e13efa4c44393256e8de3627eabf5cfc0ebca95a03ab074f8c2"
+  },
+  "observation": {
+    "decision_grid_offset_seconds": 10,
+    "decision_grid_period_seconds": 300,
+    "decision_quote_max_age_seconds": 30,
+    "embargo_seconds": 86400,
+    "forecast_output_exactly_one_of": [
+      "FORECAST",
+      "ABSTAIN"
+    ],
+    "horizon_unit": "ELAPSED_UTC_SECONDS",
+    "input_rule": "all dependencies available_time <= decision_time",
+    "outcome_window_start_exclusive": true,
+    "pairing_identity": "RESEARCH_SAMPLE_AND_LABEL_RECORD",
+    "pairing_identity_excludes_feature_set": true,
+    "scheduled_grid_never_disappears": true
+  },
+  "research_scope": "CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY",
+  "schema_version": "kairos_phase_1a_specification_manifest.v1",
+  "specification_contract_sha256": "20c61e8e526a64aa84c93987aadb6180674ab1587ae3c928c679b87b2e009855",
+  "specification_id": "kairos_phase_1a_causal_research_specification",
+  "specification_version": 1,
+  "state_aggregation_policy": {
+    "decimal_precision": 34,
+    "decimal_rounding": "ROUND_HALF_EVEN",
+    "derived_quantization": "1e-12",
+    "event_order": [
+      "event_time",
+      "source_partition_index",
+      "callback_sequence",
+      "event_id"
+    ],
+    "policy_id": "phase_1a_state_aggregation_policy.v1",
+    "quantile_method": "HYNDMAN_FAN_TYPE_7",
+    "regime_policy_contract_sha256": "f1365d8d926597c17aa92377667e2d0fa6ec8023d91899597d5ebb03af70808a",
+    "regime_policy_file_sha256": "fbc6c7ab9850b519427d9d25649e9c9956c2908f4bab164f8fc6d1c2adc3e22c",
+    "watermark_offset_seconds": 10,
+    "weighting": "QUOTE_SAMPLE_WEIGHTED"
+  },
+  "state_hierarchy": [
+    "TICK",
+    "PT1S",
+    "PT1M",
+    "PT5M",
+    "PT1H",
+    "P1D_UTC"
+  ],
+  "statistical_gate": {
+    "bootstrap_replicates": 10000,
+    "development_family_scope": "ALL_CHALLENGERS_HORIZONS_TIMINGS_COMPARATORS_BASE_ADVERSE",
+    "familywise_alpha": "0.05",
+    "holm_adjustment": true,
+    "maximum_development_hypothesis_count": 500,
+    "moving_block_length_utc_dates": 5,
+    "nomination_order": "MIN_WORST_TIMING_POOLED_BRIER_THEN_COMPLEXITY_THEN_ID",
+    "pre_holdout_family_is_separate": true,
+    "pre_holdout_resampling_segment_count": 1,
+    "pre_holdout_same_data_retry_allowed": false
+  },
+  "status": "FROZEN",
+  "stress_policy": {
+    "base_fitted_artifacts_mutated": false,
+    "block_bootstrap_replicates": 10000,
+    "block_length_utc_dates": 5,
+    "counterfactual_refit_scope": "ONE_TRAINING_HYPERPARAMETER_SAME_IDS_PREPROCESSING_FEATURES_SEED",
+    "evaluation_roles": {
+      "DEVELOPMENT_OUTER_OOS_AND_PRE_HOLDOUT_VALIDATION": [
+        "MBB_5D_10000",
+        "IID_10000_DIAGNOSTIC",
+        "HEAVY_TAIL_T3",
+        "VOLATILITY_X2_X4",
+        "SPREAD_X3",
+        "LIQUIDITY_HALF_QUARTER",
+        "LATENCY_PLUS_1S_5S",
+        "GAP_5M_60M",
+        "STRUCTURAL_BREAK_MIDPOINT",
+        "REGIME_STRATA_AND_TAIL_WEIGHT",
+        "PARAMETER_SENSITIVITY",
+        "COST_BASE_ADVERSE_STRESS"
+      ],
+      "DEVELOPMENT_OUTER_OOS_ONLY": [
+        "CALENDAR_EARLY_MIDDLE_LATE"
+      ]
+    },
+    "non_execution_cost_overlays": [
+      "BASE_V1",
+      "ADVERSE_V1",
+      "STRESS_V1"
+    ],
+    "required_stress_ids": [
+      "MBB_5D_10000",
+      "IID_10000_DIAGNOSTIC",
+      "CALENDAR_EARLY_MIDDLE_LATE",
+      "HEAVY_TAIL_T3",
+      "VOLATILITY_X2_X4",
+      "SPREAD_X3",
+      "LIQUIDITY_HALF_QUARTER",
+      "LATENCY_PLUS_1S_5S",
+      "GAP_5M_60M",
+      "STRUCTURAL_BREAK_MIDPOINT",
+      "REGIME_STRATA_AND_TAIL_WEIGHT",
+      "PARAMETER_SENSITIVITY",
+      "COST_BASE_ADVERSE_STRESS"
+    ],
+    "retuning_allowed": false,
+    "transform_policy_required_before_fit": "phase_1b_stress_transform_policy.v1"
+  },
+  "timing_scenarios": {
+    "ordered_names": [
+      "LOWER_BOUND",
+      "BASE",
+      "ADVERSE",
+      "SEVERE"
+    ],
+    "policy_sha256": "f1bd329ca6700bec297ba99ee81bfa45bc182017d6d402f0a131c68d6c200cbc",
+    "total_modeled_delay_ms": [
+      55,
+      260,
+      1025,
+      5050
+    ]
+  },
+  "walk_forward": {
+    "final_development_configuration_cutoff": "2024-01-01T00:00:00.000000Z",
+    "final_development_configuration_uses_same_inner_rule": true,
+    "inner_validation_block_weeks": 26,
+    "inner_validation_fold_count": 3,
+    "outer_test_years": [
+      2018,
+      2019,
+      2020,
+      2021,
+      2022,
+      2023
+    ],
+    "pre_holdout_validation_is_one_shot": true,
+    "purge_uses_actual_outcome_and_label_availability": true
+  }
+}

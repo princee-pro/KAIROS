@@ -13,6 +13,7 @@ authors = [{ name = "KAIROS Project" }]
 dependencies = [
   "pydantic>=2.12,<3",
   "pyarrow>=18,<24",
+  "tzdata>=2025.2; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]

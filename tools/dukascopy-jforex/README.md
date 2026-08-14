@@ -1,4 +1,9 @@
-# KAIROS JForex historical exporter
+# KAIROS JForex historical exporters
+
+> Historical exporter documentation. The pilot and both full acquisitions are complete. Do not run
+> either exporter, JForex acquisition, or production validator again. The steps below preserve the
+> original evidence procedure, not current authority. See the
+> [final Foundation reconciliation](../../docs/data-sources/dukascopy-final-foundation-reconciliation-2026-08-11.md).
 
 `KairosHistoricalTickExporter.java` is a historical-only JForex strategy for the fixed Foundation
 0.4 EUR/USD pilot. It never obtains an order engine, reads account fields, or submits an order. It
@@ -45,5 +50,35 @@ Successful Java compilation proves API compatibility only; JForex must still rep
 `allDataLoaded=true`, and the generated files must pass `scripts/validate_dukascopy_pilot.py` before
 any data can be considered technically accepted.
 
-The validator will continue to report `research_ready=false` until two acquisitions are compared
-and KAIROS approves an explicit point-in-time availability policy.
+The pilot validator remains intentionally scoped to that exact week. Its two acquisitions have now
+been compared, and the modeled availability policy is recorded in ADR-0007.
+
+## Partitioned acquisition exporter
+
+`KairosPartitionedTickExporter.java` is the separate scalable acquisition strategy accepted in
+ADR-0008. It preserves the same historical-only safety boundary while adding:
+
+- Local Run parameters for inclusive start, exclusive end, and fixed partition days;
+- exact half-open UTC plans translated to inclusive JForex millisecond requests;
+- sequential requests so callback ownership is unambiguous;
+- independently hashed `ticks.csv.gz` and partition manifests;
+- a final batch manifest that freezes the plan and every partition; and
+- automatic stop on completion or the first failure.
+
+Its defaults cover only the validated one-week pilot. The range, regime roles, storage budget,
+sealed final-holdout boundary, private evidence, and external-drive capacity were approved on
+2026-07-29. The complete historical compile, acquisition, validation, comparison, and
+private-evidence instructions are in the
+[partitioned acquisition runbook](../../docs/data-sources/dukascopy-jforex-partitioned-acquisition.md).
+The separate [external-drive route](../../docs/data-sources/dukascopy-jforex-storage-routing-2026-07-29.md)
+later passed after the clean reinstall, native NTFS preparation, junction byte probe, and routed
+default-week smoke. Those completed gates are audit history, not authorization for another run.
+
+The partitioned source passed compilation and two controlled one-week runtime acquisitions in the
+user's JForex demo environment on 2026-07-22. Both batches passed independently, their compressed
+partitions were byte-identical, and their decompressed tick bytes were identical to both earlier
+official-JForex pilots. The first controlled two-partition boundary smoke subsequently passed with
+two complete partitions and one clean adjacent boundary. Its independent repeat also passed: both
+partitions were byte-identical and all 963,951 keyed rows were unchanged. No performance research
+was authorized by those pilots. Both later full acquisitions are complete and must not be rerun;
+current research status is recorded in the final Foundation reconciliation.

@@ -30,16 +30,130 @@
 - No-trade, momentum, mean-reversion, and breakout baselines.
 - Risk sizing and hard loss-state simulation.
 
-## Checkpoint 0.4 — walk-forward framework (complete; evidence blocked)
+## Checkpoint 0.4 — walk-forward framework and Foundation closure (complete)
 
 - Executable labels and purged overlapping observations.
 - Nested tuning and untouched final holdout.
 - Trial registry, calibration, adverse costs, and regime reporting.
 - Stop the project if no robust after-cost edge exists.
-- Synthetic verification is complete. Dukascopy permission is recorded, and two official JForex
-  pilot acquisitions passed integrity, structure, quality, and repeatability checks on 2026-07-22.
-  The modeled-availability adapter passes all four offline pilot scenarios. Performance research
-  remains blocked until a separately validated multi-year history covers enough market regimes.
+- Synthetic verification is complete. Dukascopy permission is recorded, and the official JForex
+  acquisition path is validated.
+- Two independent 574-partition acquisitions completed with 304,218,623 callbacks each and all 573
+  adjacent boundaries checked. Strict raw validation correctly leaves both batches failed on the
+  same independently reproduced provider anomaly.
+- ADR-0009 authorizes only the exact fingerprint-bound exclusion of 5,536 callbacks in a separately
+  manifested derived dataset. Both raw acquisitions and all evidence remain immutable.
+- ADR-0010 freezes 522 eligible pre-holdout partitions and excludes all 52 sealed-holdout
+  partitions. No holdout tick payload may be read for research or materialization.
+- The quarantine-aware comparison passed on 2026-08-04: 574/574 partitions are byte-identical, with
+  zero revisions, sequence mismatches, or findings.
+- ADR-0011 binds canonical-source selection to the already frozen lineage. The first acquisition is
+  canonical only because the lineage references it; the second remains byte-identical corroborating
+  evidence.
+- The unchanged create-once canonical-source decision passed read-only verification on 2026-08-08
+  at repository commit `4ce673c8b76d4a4f2dd9bd588b3976f959ef7d1a`. Its SHA-256 is
+  `69e4c814e54472a679f55f483fac4f59c72a517c679d42de192437b601613863`, its serialization is
+  `LEGACY_WINDOWS_CRLF_EQUIVALENT`, and all 574 source partitions remain `BYTE_IDENTICAL`.
+  At that checkpoint the gate authorized later materialization but correctly left
+  `performance_research_ready=false`.
+- All five ADR-0013 materialization paths were approved. ADR-0013 makes production materialization a guarded
+  same-process operation: it reruns the complete preflight, rechecks immediately before staging,
+  consumes only verified resolved inputs, and atomically refuses to replace a concurrent target.
+- The post-materialization handoff received on 2026-08-11 records production materialization
+  `PASS` at repository commit `fa4f7b3e79ea9833bd2429cfa08acb9f3f364ed5`: 522 derived
+  partitions, 280,870,803 callbacks, and the exact approved 5,536-row exclusion. Independent
+  validation passed for the same 522 partitions and callback count with `findings=[]`,
+  `raw_evidence_read=false`, and `holdout_payload_read=false`.
+- Raw evidence remains immutable and all 52 holdout partitions remain
+  `DO_NOT_READ_OR_MATERIALIZE`.
+- The separately reviewed ADR-0014 production report passed at repository commit
+  `a6bb2cb45b2ce3f631652d599b46ad04a86341c7`: 3,128 daily observations,
+  `underrepresented_regimes=[]`, `findings=[]`, and report SHA-256
+  `c61e9efa3842cbc72b22f5f31864733353a61e75adfcb75971f69c4b5d975a16`. Its warnings
+  remain exactly
+  `KNOWN_QUARANTINE_DAYS_EXCLUDED_FROM_CLASSIFICATION_AND_CAUSAL_HISTORY:2024-10-09,2024-10-10`
+  and `MISSING_WEEKDAY_BUCKETS:2`.
+- The ADR-0015 commitment was created at `2026-08-11T12:59:52.421Z` and independently verified
+  unchanged. It remains `SEALED`, binds exactly indices 522-573, records
+  `holdout_payload_read=false`, and has file SHA-256
+  `16229b6e423ce0bef374d0ff41a1b25e44db1d7bceb969bf7ee26990d7e247e0`.
+- The final `dukascopy_research_readiness_attestation.v1` was created at
+  `2026-08-14T19:16:21.514Z` from repository commit
+  `d771e8d8da9bc6e230863bb2999fecc92725b755` and independently reviewed contract-valid and
+  unchanged. Its file SHA-256 is
+  `b37a1ae2bbfb3998e2b57ea4850c5175c9083ac9df89c35c02e688f6347ee4be`; its contract SHA-256 is
+  `0706ea7b63de2667db0d897c8bc76c91505080bb18e76647a11f3d897975f53c`.
+- `REGIME_COVERAGE_REVIEW_REQUIRED`, `SEALED_HOLDOUT_COMMITMENT_REQUIRED`, and
+  `RESEARCH_READINESS_ATTESTATION_REQUIRED` are closed. `performance_research_ready=true` with
+  `performance_research_blockers=[]`, strictly for
+  `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`.
+- The non-sensitive reviewed facts are preserved in the
+  [final Foundation closure record](data-sources/dukascopy-foundation-closure-2026-08-14.md); the
+  private attestation itself is not checked in.
+- Foundation readiness establishes no predictive value, profitable strategy, or promotion right.
+  `final_holdout_open_authorized`, `predictive_value_established`,
+  `profitable_strategy_established`, `model_promotion_authorized`, `live_trading_authorized`,
+  `broker_connectivity_authorized`, `execution_authorized`, and
+  `capital_deployment_authorized` all remain `false`. Completed production gates must not be rerun.
+- A design-only proposal for a future append-only research journal and evidence ledger is recorded
+  separately. It does not authorize implementation, model fitting, holdout access, or Checkpoint
+  0.5 work.
+
+## KAIROS INTELLIGENCE & PERFORMANCE RESEARCH — PHASE 1
+
+Foundation is closed. Its readiness decision permits a separately scoped package using only the
+canonical pre-holdout dataset. It does not establish an edge and does not authorize model
+promotion, trading, execution, capital deployment, or access to any of the 52 final-holdout
+partitions.
+
+### Phase 1A — causal research specification freeze (complete)
+
+The sole normative
+[`kairos_phase_1a_causal_research_specification.v1`](PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md)
+and [ADR-0017](adr/0017-phase-1a-causal-research-specification-freeze.md) freeze the scientific
+policy before model comparison. The specification semantic SHA-256 is
+`20c61e8e526a64aa84c93987aadb6180674ab1587ae3c928c679b87b2e009855`; the tracked manifest-file
+SHA-256 is `3ad00fc5ef2755f96783e5bf55aeacc7ee7e4d2f292db18840ec9e92a145d215`.
+
+Phase 1A closes the design tracks as follows:
+
+- **A — Point-in-Time Information Architecture:** four distinct clocks, source-specific revisions,
+  no event-time fallback, and four mandatory modeled-availability sensitivities.
+- **B — Multi-Horizon Market State:** deterministic tick, one-second, one-minute, five-minute,
+  one-hour, and completed-UTC-day state with explicit missingness and lineage.
+- **C — Causal Feature Registry:** reviewed status transitions, exact dependencies, timing,
+  implementation/leakage identities, and six initial feature-family envelopes.
+- **D — Benchmark Library:** seven predictive benchmarks plus no-trade, causal momentum, and causal
+  mean-reversion economic controls on identical evidence.
+- **E — Research Journal / Evidence Ledger:** append-only forecast, outcome, experiment,
+  correction, governance, and externally anchored checkpoint events.
+- **F — Mistake Taxonomy:** thirteen evidence-backed categories, compatible attribution rules, and
+  no automatic self-modification.
+- **G — Source Reputation / External Intelligence:** future-only lawful, reproducible, as-known
+  source contracts and point-in-time vector reputation; no source connection now.
+- **H — Champion / Challenger Research:** immutable status transitions, exact comparability,
+  paired evidence, multiple-comparison control, and independent human approval.
+- **I — Robustness / Stress Laboratory:** a mandatory fixed suite covering dependent bootstrap,
+  tails, volatility, spread, activity, latency, gaps, structural breaks, regimes, parameters, and
+  costs without refitting.
+- **J — Live Paper Observation:** remains future-only and separately reviewed; no broker account,
+  automated execution, capital movement, or implied holdout opening.
+
+Phase 1A fits no model, computes no profitability, and authorizes no production research.
+
+### Phase 1B — contract and engine implementation (locked pending separate review)
+
+The next possible work package is limited to implementing the frozen contracts and deterministic
+state/registry/benchmark/journal/stress machinery against synthetic fixtures, plus the complete
+leakage and identity test plan. It must not connect an external source or read production payloads
+unless a later access plan is explicitly approved.
+
+Before the first production fit, freeze a separate `phase_1b_experiment_plan.v1` containing the
+exact admissible feature versions, finite candidate and hyperparameter grid, seeds, environment
+lock, implementation hashes, model-complexity order, and experiment budget. Independently review
+that artifact and request explicit production-research authorization. The one-shot 2024
+pre-holdout validation cannot tune a candidate; the final holdout remains SEALED. Any eventual
+final-holdout opening remains a separate irreversible decision. Checkpoint 0.5 remains locked.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 
