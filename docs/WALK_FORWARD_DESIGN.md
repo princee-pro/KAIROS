@@ -9,17 +9,32 @@ profitable strategy, or promotion right has been established. The checked-in syn
 cannot promote a model, and any candidate must produce credible after-cost out-of-sample evidence
 under the existing provenance, quality, uncertainty, and review gates.
 
-## Information-time contract
+## Foundation V1 information-time mechanics
 
 Every feature row records the evidence quote, the source event identifiers used to calculate it, and
 the latest `available_time` among those sources. A row is usable only when every source was available
 at or before the row's decision time. Feature construction is backward-looking and never reads the
 label horizon.
 
-Every label records both its decision time and its later `label_available_time`. The label compares
-an executable entry on the quote after the decision with an executable exit after the configured
-horizon. Spread and the configured round-trip cost buffer are included before assigning BUY, SELL,
-or HOLD. A training fold may use a label only after that label became available.
+Every legacy label records both its decision time and its later `label_available_time`. The
+Foundation executable label compares a later bid/ask entry and exit plus a configurable cost buffer
+before assigning BUY, SELL, or HOLD. A training fold may use it only after the label became
+available. This remains valid synthetic-framework history, but it is not the Phase 1 predictive
+target: costs would redefine its class and HOLD's soft 0.5 target is not a binary calibration
+outcome.
+
+## Frozen Phase 1A replacement
+
+The normative
+[`kairos_phase_1a_causal_research_specification.v1`](PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md)
+preserves Foundation V1 and introduces new versioned semantics. It distinguishes real-world
+`event_time`, legitimate historical `available_time`, factual KAIROS `ingested_time`, and a
+five-minute-grid `decision_time`; modeled legacy `received_time` is not renamed as ingestion.
+
+Phase 1 uses elapsed `PT5M`, `PT1H`, `PT4H`, and `PT24H` horizons. Its sole initial label is the
+cost-independent future midpoint return in bps plus binary `up = 1[return_bps > 0]`. Bid/ask and
+all costs remain in economic simulation. Actual outcome and label-availability intervals drive
+time-based purge, and the embargo is 24 hours.
 
 ## Development, folds, and untouched holdout
 
@@ -37,28 +52,34 @@ opened through the generic ledger. The real commitment was created at approved U
 `2026-08-11T12:59:52.421Z` and independently verified unchanged with
 `holdout_payload_read=false`. Its `SEALED` state does not authorize holdout access.
 
-Development folds are chronological and expanding. A purge removes training observations whose
-label interval could overlap a test block. An embargo is an additional gap between the last eligible
-training observation and the first test observation. Tests assert that train and test indices are
-ordered, disjoint, non-overlapping by label horizon, and outside the holdout.
+Foundation development folds are chronological and expanding. Phase 1A freezes six annual outer
+tests for 2018–2023 on the DEVELOPMENT role, three trailing 26-week inner validations per cutoff,
+actual-time purge, and a 24-hour embargo. The 2024-01-01 through 2025-01-06
+PRE_HOLDOUT_VALIDATION role is one-shot terminal confirmation after every choice freezes. The
+production final holdout never enters an API or fold.
 
 ## Nested selection and preprocessing
 
-Candidate selection occurs only inside each outer training block. Inner chronological folds use the
-same causal rules. The deterministic standardizer is fitted once per training partition and stores
-the latest feature availability time and a hash of the exact fitted rows. Transforming validation or
-test rows cannot mutate this state.
+Candidate configuration occurs only inside each active training block. For each outer cutoff, the
+three chronological inner windows pool full-population Brier by observation within each timing
+scenario; selection minimizes the worst of the four timing scores, then breaks exact ties by lower
+declared complexity and canonical ID. The deterministic standardizer and every fitted abstention or
+feature-selection statistic use only that inner train and retain hashes of the exact fitted rows.
+Transforming validation or test rows cannot mutate this state.
 
 Foundation 0.4 supplies transparent linear score candidates solely to exercise the framework on
 synthetic fixtures. Candidate weights are declared, not optimized against the outer test or holdout.
-Inner validation chooses among the declared candidates by Brier score, with candidate identifier as
-the deterministic tie-breaker.
+For a nominated horizon-scoped challenger, the same three-window rule runs once at the 2024 cutoff
+to select its final all-DEVELOPMENT configuration before the one-shot pre-holdout confirmation.
+Outer results never select that configuration.
 
 ## Calibration, regimes, costs, and baselines
 
-Predicted probabilities are reported in fixed reliability bins with Brier score and expected
-calibration error. Results are also separated into declared LOW, NORMAL, and HIGH volatility/spread
-regimes. Empty regimes remain explicit instead of being silently omitted.
+Foundation predicted probabilities are reported in reliability bins with Brier score and expected
+calibration error, including its synthetic LOW/NORMAL/HIGH regime diagnostic. Phase 1A instead
+freezes full-population genuinely binary Brier score as the sole primary metric, ten fixed bins, no
+fitted V1 calibrator, and only the immediately preceding available five-dimensional daily regime
+snapshot or an explicit missing state. The two regime identities are not aliases.
 
 Before those strategy-conditioned diagnostics may run on production data,
 [ADR-0014](adr/0014-causal-regime-coverage-gate.md) requires a different, descriptive
@@ -72,10 +93,11 @@ observations, no underrepresented regime, no finding, and the exact warnings
 `KNOWN_QUARANTINE_DAYS_EXCLUDED_FROM_CLASSIFICATION_AND_CAUSAL_HISTORY:2024-10-09,2024-10-10`
 and `MISSING_WEEKDAY_BUCKETS:2`.
 
-Each selected candidate is converted to target-position research orders and passed through the
-existing simulator. The same fold is also evaluated with no-trade, momentum, mean-reversion, and
-breakout controls. Base and adverse cost configurations are separate, hashed scenarios. Gross P&L,
-net P&L, every cost category, and audit hashes remain available in the simulator reports.
+Each future selected candidate is converted to a fixed target-position research policy and passed
+through the existing simulator. Phase 1A requires seven predictive benchmarks, no-trade plus causal
+momentum/reversion economic controls, and exact BASE, ADVERSE, and STRESS costs on identical
+windows. Gross P&L, net P&L, every cost category, and audit hashes remain diagnostics; they cannot
+change the predictive label or replace the primary metric.
 
 ## Trial identity and promotion gate
 
@@ -106,30 +128,14 @@ the non-sensitive reviewed facts. The final 52-partition holdout remains SEALED 
 
 ## Relationship to Intelligence & Performance Research — Phase 1
 
-Phase 1 is design-only at this checkpoint. Its point-in-time information architecture must carry
-`event_time`, `available_time`, and `ingested_time`, handle revisions explicitly, and preserve
-source identity and provenance. A deterministic multi-horizon state engine may be specified for
-tick, second, minute, and hour views, but every rolling window and derived state must remain causal.
+Phase 1A is frozen under [ADR-0017](adr/0017-phase-1a-causal-research-specification-freeze.md),
+semantic SHA-256 `20c61e8e526a64aa84c93987aadb6180674ab1587ae3c928c679b87b2e009855`.
+It specifies but does not implement the state engine, feature registry, Evidence Ledger, source
+reputation, taxonomy, research champion lifecycle, stress suite, or abstention contracts.
 
-The causal feature registry must bind each feature ID/version to source dependencies, availability
-rule, lookback, transformation, missing-data rule, leakage tests, and lineage hash. A benchmark
-library must establish causal persistence, historical-conditional, simple time-series,
-linear/logistic, and carefully specified momentum/reversion controls before sophisticated models;
-none is assumed to have an edge.
-
-Research evaluations must append forecasts, evidence, versions, regimes, probabilities,
-uncertainty, horizons, later outcomes, errors, calibration, experiments, promotion/rejection,
-postmortems, and drift to the Research Journal and Evidence Ledger. Error review uses the versioned
-mistake taxonomy, and future external intelligence requires source reputation, licensing,
-availability, revision, latency, and health contracts.
-
-Champion and challenger snapshots remain immutable and use identical evidence and evaluation
-windows. Promotion requires explicit review of calibration, drift, realistic costs, and a
-robustness package covering bootstrap and sensitivity analysis plus heavy-tail, spread, latency,
-liquidity, volatility, structural-break, and regime stresses. No failure may trigger silent model
-modification or automatic promotion.
-
-Future live paper observation may record forward inputs and journaled forecasts only after separate
-review. It cannot access a broker, automate execution, move capital, or open the final holdout by
-implication. Any final-holdout use remains a later, separately reviewed irreversible decision after
-the entire research specification and all choices are frozen.
+Phase 1B implementation and fixture validation require separate review. Before production fitting,
+an immutable experiment plan must bind the exact admissible features, finite candidates and
+hyperparameters, code/environment, seeds, and budget. Future external sources and live paper
+observation remain outside Phase 1A. No failure may cause silent modification, no research champion
+pointer grants model-promotion authority, and final-holdout use remains a later separately reviewed
+irreversible decision.

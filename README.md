@@ -5,7 +5,7 @@ selective EUR/USD strategy can produce positive expected value **after** spread,
 financing, uncertainty, and risk limits. It does not promise profit and it is not allowed to trade
 live in this phase.
 
-## Current checkpoint: Foundation 0.4 complete
+## Current checkpoint: Foundation 0.4 complete; Phase 1A specification frozen
 
 This repository currently contains:
 
@@ -48,6 +48,9 @@ This repository currently contains:
   verified unchanged without opening, resolving, statting, or hashing a final-holdout tick payload;
 - an ADR-0016 metadata-only final readiness attestation, created once and independently reviewed as
   contract-valid and unchanged, authorizing only canonical pre-holdout performance research;
+- a hash-frozen Phase 1A causal research specification covering clocks, elapsed horizons, labels,
+  feature admission, benchmarks, metrics, costs, walk-forward folds, evidence governance, stress,
+  abstention, and leakage tests before any model comparison;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -352,11 +355,21 @@ attestation was created once and independently reviewed as contract-valid and un
 Foundation blockers are closed. `performance_research_ready=true` and
 `performance_research_blockers=[]` apply only to
 `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`; they do not establish a trading edge or authorize
-the final holdout, model promotion, broker connectivity, execution, or capital deployment. The next
-work package is **KAIROS Intelligence & Performance Research - Phase 1**, beginning with causal,
-point-in-time research architecture and strong transparent benchmarks. It must not open the
-52-partition final holdout. The design-only, non-authorizing proposal for a future append-only
-research journal and evidence ledger is recorded in
+the final holdout, model promotion, broker connectivity, execution, or capital deployment.
+
+Phase 1A is now frozen in the
+[`causal research specification`](docs/PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md) and
+[`ADR-0017`](docs/adr/0017-phase-1a-causal-research-specification-freeze.md). The specification
+semantic SHA-256 is `20c61e8e526a64aa84c93987aadb6180674ab1587ae3c928c679b87b2e009855`;
+the tracked manifest-file SHA-256 is
+`3ad00fc5ef2755f96783e5bf55aeacc7ee7e4d2f292db18840ec9e92a145d215`. It freezes the scientific
+rules but fits no model and calculates no profitability. The next possible package is separately
+reviewed Phase 1B contract/engine implementation and fixture testing. Production fitting remains
+unauthorized until an exact feature registry and finite experiment plan are independently frozen.
+The 52-partition final holdout remains SEALED.
+
+The supporting, non-authorizing proposal for the future append-only research journal and evidence
+ledger is recorded in
 [`RESEARCH_JOURNAL_EVIDENCE_LEDGER_DESIGN.md`](docs/RESEARCH_JOURNAL_EVIDENCE_LEDGER_DESIGN.md).
 The approved interval, capacity, evidence, and holdout roles remain recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

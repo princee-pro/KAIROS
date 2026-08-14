@@ -121,11 +121,19 @@ manifest, passed independent validation report, passed regime report, verified S
 commitment, and completed readiness attestation. Do not rerun any acquisition, materialization or
 readiness gate, and do not replace or mutate any create-once output.
 
-Foundation is closed. The next phase is **KAIROS Intelligence & Performance Research - Phase 1**,
-strictly within `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY` and under a separately reviewed
-work package. Preserve point-in-time availability, deterministic lineage, explicit source
-provenance, causal leakage tests, and evidence-ledger discipline. Do not inspect final-holdout
-payloads; keep all 52 partitions SEALED. Do not run JForex, weaken raw validation, edit or delete
-raw evidence, impute the bad interval, claim predictive value or profitability, promote a model,
+Foundation is closed. Phase 1A freezes the scientific rules in
+`kairos_phase_1a_causal_research_specification.v1`; its semantic contract SHA-256 is
+`20c61e8e526a64aa84c93987aadb6180674ab1587ae3c928c679b87b2e009855`. Preserve the normative
+document and tracked manifest as immutable V1 evidence. Phase 1A does not fit a model, calculate
+profitability, or authorize production research.
+
+The next possible package is separately reviewed Phase 1B implementation and fixture validation,
+strictly within `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY` and the frozen specification.
+Before any production fit, pre-register the exact admissible feature versions, finite candidate and
+hyperparameter grid, implementation hashes, seeds, environment, and experiment budget. Preserve
+point-in-time availability, deterministic lineage, explicit source provenance, causal leakage
+tests, and evidence-ledger discipline. Do not inspect final-holdout payloads; keep all 52 partitions
+SEALED. Do not run JForex, weaken raw validation, edit or delete raw evidence, impute the bad
+interval, claim predictive value or profitability, promote a model, connect an external/live source,
 add broker connectivity or execution, deploy capital, or open the final holdout without a separate
 reviewed decision.

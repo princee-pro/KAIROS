@@ -43,3 +43,19 @@ The current checkpoint does not model partial fills, order-book depth, volume pa
 impact, queue position, broker-specific minimum sizes, margin calls, swaps by currency pair and
 weekday, venue outages, price improvement probability, or real network timing. It uses synthetic
 golden data for verification and makes no profitability claim.
+
+## Frozen Phase 1A research extension (not implemented here)
+
+The
+[`kairos_phase_1a_causal_research_specification.v1`](PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md)
+freezes three future research scenarios before results: BASE uses observed spread x1.0, 0.20 bps
+fixed slippage, USD 15 per million per fill, zero additional latency, zero rejection, and symmetric
+0.50 bps financing per crossed UTC date; ADVERSE uses x1.5, 0.90 bps, USD 40, 250 ms, 5%, and
+1.00 bps; STRESS uses x2.0, 2.30 bps, USD 90, 1,000 ms, 10%, and 2.00 bps. Primary scenarios use
+zero stochastic slippage. BASE is deterministic; ADVERSE and STRESS average 256 model-independent
+common rejection-seed realizations before economic uncertainty tests.
+
+These values are conservative research assumptions rather than broker claims. The current
+simulator does not yet implement spread multipliers or the complete Phase 1 scenario contract;
+Phase 1B must add and fixture-test those versioned mechanics before any production evaluation.
+Costs may not redefine the predictive label or be reduced after results.

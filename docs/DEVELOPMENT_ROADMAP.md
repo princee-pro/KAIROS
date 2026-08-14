@@ -99,83 +99,61 @@
   separately. It does not authorize implementation, model fitting, holdout access, or Checkpoint
   0.5 work.
 
-## KAIROS INTELLIGENCE & PERFORMANCE RESEARCH — PHASE 1 (design only; not implemented)
+## KAIROS INTELLIGENCE & PERFORMANCE RESEARCH — PHASE 1
 
-Foundation is closed. Its readiness decision permits a separately scoped research package using
-only the canonical pre-holdout dataset. It does not establish an edge and does not authorize model
+Foundation is closed. Its readiness decision permits a separately scoped package using only the
+canonical pre-holdout dataset. It does not establish an edge and does not authorize model
 promotion, trading, execution, capital deployment, or access to any of the 52 final-holdout
-partitions. Phase 1 must be specified and independently reviewed before implementation.
+partitions.
 
-### Track A — Point-in-Time Information Architecture
+### Phase 1A — causal research specification freeze (complete)
 
-- Define `event_time`, `available_time`, and `ingested_time` semantics for every source and record.
-- Enforce strict causal availability, explicit source revision handling, and stable source
-  identity/provenance. Licensing, staleness, latency, and missingness remain source contracts.
+The sole normative
+[`kairos_phase_1a_causal_research_specification.v1`](PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md)
+and [ADR-0017](adr/0017-phase-1a-causal-research-specification-freeze.md) freeze the scientific
+policy before model comparison. The specification semantic SHA-256 is
+`20c61e8e526a64aa84c93987aadb6180674ab1587ae3c928c679b87b2e009855`; the tracked manifest-file
+SHA-256 is `3ad00fc5ef2755f96783e5bf55aeacc7ee7e4d2f292db18840ec9e92a145d215`.
 
-### Track B — Multi-Horizon Market State Engine
+Phase 1A closes the design tracks as follows:
 
-- Specify deterministic tick state plus causal second-, minute-, and hour-level aggregations.
-- Define rolling causal windows for volatility, spread/liquidity/activity, trend/range, and regime
-  context. Every state output requires reproducible lineage.
+- **A — Point-in-Time Information Architecture:** four distinct clocks, source-specific revisions,
+  no event-time fallback, and four mandatory modeled-availability sensitivities.
+- **B — Multi-Horizon Market State:** deterministic tick, one-second, one-minute, five-minute,
+  one-hour, and completed-UTC-day state with explicit missingness and lineage.
+- **C — Causal Feature Registry:** reviewed status transitions, exact dependencies, timing,
+  implementation/leakage identities, and six initial feature-family envelopes.
+- **D — Benchmark Library:** seven predictive benchmarks plus no-trade, causal momentum, and causal
+  mean-reversion economic controls on identical evidence.
+- **E — Research Journal / Evidence Ledger:** append-only forecast, outcome, experiment,
+  correction, governance, and externally anchored checkpoint events.
+- **F — Mistake Taxonomy:** thirteen evidence-backed categories, compatible attribution rules, and
+  no automatic self-modification.
+- **G — Source Reputation / External Intelligence:** future-only lawful, reproducible, as-known
+  source contracts and point-in-time vector reputation; no source connection now.
+- **H — Champion / Challenger Research:** immutable status transitions, exact comparability,
+  paired evidence, multiple-comparison control, and independent human approval.
+- **I — Robustness / Stress Laboratory:** a mandatory fixed suite covering dependent bootstrap,
+  tails, volatility, spread, activity, latency, gaps, structural breaks, regimes, parameters, and
+  costs without refitting.
+- **J — Live Paper Observation:** remains future-only and separately reviewed; no broker account,
+  automated execution, capital movement, or implied holdout opening.
 
-### Track C — Causal Feature Registry
+Phase 1A fits no model, computes no profitability, and authorizes no production research.
 
-- Require every feature to declare a feature ID and version, source dependencies, availability
-  rule, lookback, transformation, missing-data rule, leakage tests, and lineage hash.
-- A feature is inadmissible unless its exact inputs were available by the historical decision time.
+### Phase 1B — contract and engine implementation (locked pending separate review)
 
-### Track D — Benchmark Library
+The next possible work package is limited to implementing the frozen contracts and deterministic
+state/registry/benchmark/journal/stress machinery against synthetic fixtures, plus the complete
+leakage and identity test plan. It must not connect an external source or read production payloads
+unless a later access plan is explicitly approved.
 
-- Establish strong causal benchmarks before sophisticated models: no-change/persistence,
-  historical-conditional, simple autoregressive/time-series, simple linear/logistic, and carefully
-  specified momentum/reversion research baselines.
-- Treat every benchmark as an unproven hypothesis; none is assumed to have an edge.
-
-### Track E — Research Journal / Evidence Ledger
-
-- Design append-only records for forecast ID, timestamps, available evidence, feature/model/dataset
-  versions, regime, probabilities, uncertainty, horizon, supporting and contradicting evidence,
-  later realized outcome, forecast error, calibration, experiment, promotion/rejection,
-  postmortem, and drift.
-- Keep private artifacts out of the ledger and bind approved metadata through deterministic hashes.
-
-### Track F — Mistake Taxonomy
-
-- Define future error attribution using at least `DIRECTION_ERROR`, `MAGNITUDE_ERROR`,
-  `TIMING_ERROR`, `REGIME_ERROR`, `DATA_LATENCY_ERROR`, `SOURCE_ERROR`, `CALIBRATION_ERROR`,
-  `EVENT_SHOCK`, `STRUCTURAL_BREAK`, `COST_UNDERESTIMATION`, and `INSUFFICIENT_EVIDENCE`.
-
-### Track G — Source Reputation / External Intelligence
-
-- Specify future point-in-time contracts for legitimate macro releases, central banks, rates and
-  yields, economic calendars, news, cross-assets, commodities, risk sentiment, and positioning.
-- Track source ID/version, licensing, reliability, event/available/ingestion times, revision policy,
-  latency, health, and historical usefulness. No external source enters research without a lawful,
-  causal, reproducible history.
-
-### Track H — Champion / Challenger Research
-
-- Keep a frozen champion and immutable parallel challengers on the same evidence and evaluation
-  windows. Prohibit silent self-modification.
-- Require explicit reviewed promotion gates supported by calibration and drift evidence.
-
-### Track I — Robustness / Stress Laboratory
-
-- Specify bootstrap tests, heavy-tailed simulations, spread and latency shocks, liquidity
-  deterioration, volatility shocks, structural breaks, regime stress, and sensitivity analysis.
-- Evaluate all candidates after realistic costs and uncertainty; adverse evidence remains durable.
-
-### Track J — Live Paper Observation (future only)
-
-- A later separately reviewed mode may observe future real-time inputs and journal forecasts for
-  human-reviewed research only.
-- It may not access a broker account, automate execution, move capital, or imply authorization to
-  open the final holdout.
-
-Phase 1 design must freeze its data, state, feature, benchmark, evaluation, cost, journal, and
-promotion contracts before implementation. Any eventual final-holdout opening remains a separate,
-irreversible, independently reviewed decision after the complete research specification and all
-choices are frozen. Checkpoint 0.5 remains locked.
+Before the first production fit, freeze a separate `phase_1b_experiment_plan.v1` containing the
+exact admissible feature versions, finite candidate and hyperparameter grid, seeds, environment
+lock, implementation hashes, model-complexity order, and experiment budget. Independently review
+that artifact and request explicit production-research authorization. The one-shot 2024
+pre-holdout validation cannot tune a candidate; the final holdout remains SEALED. Any eventual
+final-holdout opening remains a separate irreversible decision. Checkpoint 0.5 remains locked.
 
 ## Checkpoint 0.5 — paper-production services (locked)
 

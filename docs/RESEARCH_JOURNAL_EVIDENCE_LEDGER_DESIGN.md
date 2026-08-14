@@ -1,7 +1,11 @@
 # Research Journal and Evidence Ledger - design proposal
 
-Status: Design only. This document does not authorize implementation, model fitting, final-holdout
-access, model promotion, paper services, or live execution.
+Status: Supporting design only. The normative Phase 1A ledger, taxonomy, governance, and abstention
+contracts are frozen in the
+[`kairos_phase_1a_causal_research_specification.v1`](PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md),
+semantic SHA-256 `20c61e8e526a64aa84c93987aadb6180674ab1587ae3c928c679b87b2e009855`.
+This document does not authorize implementation, model fitting, final-holdout access, model
+promotion, paper services, or live execution.
 
 Foundation readiness is complete only for
 `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. The reviewed attestation does not establish
@@ -18,9 +22,10 @@ without allowing a model or agent to modify itself silently.
 ## Append-only, tamper-evident record
 
 Each event should use a canonical versioned schema and include a monotonic sequence, event ID, UTC
-recorded time, actor/tool identity, prior-event hash, and its own deterministic SHA-256. Periodic
-signed or independently stored checkpoints can anchor the chain. Corrections should append a new
-event that references the superseded claim; no event should be edited or deleted.
+recorded time, actor/tool identity, specification hash, prior-event hash, and its own deterministic
+SHA-256. Independently retained `(ledger_id, sequence, head_hash, byte_length)` checkpoints are
+required so a valid-looking truncated tail is detectable. Corrections append a new event that
+references the superseded claim; no event may be edited or deleted.
 
 The ledger should record:
 
@@ -52,14 +57,19 @@ reviewed causes without rewriting its original record:
 - `DATA_LATENCY_ERROR`
 - `SOURCE_ERROR`
 - `CALIBRATION_ERROR`
+- `MODEL_DISAGREEMENT`
 - `EVENT_SHOCK`
 - `STRUCTURAL_BREAK`
 - `COST_UNDERESTIMATION`
 - `INSUFFICIENT_EVIDENCE`
+- `UNKNOWN_UNCLASSIFIED`
 
-Each attribution event should record its evidence, confidence, reviewer, taxonomy version, and UTC
-time. `INSUFFICIENT_EVIDENCE` is a valid conclusion; the ledger must not force a directional story
-when the available evidence does not support one.
+Each attribution event should record its evidence, causal role, uncertainty, reviewer, taxonomy
+version, and UTC time. Multiple substantive categories may coexist when independently supported;
+`UNKNOWN_UNCLASSIFIED` is exclusive and applies only when none is supportable.
+`INSUFFICIENT_EVIDENCE` is a valid conclusion, and `MODEL_DISAGREEMENT` is a decision-time
+diagnostic rather than proof of error. The ledger must not force a directional story when the
+available evidence does not support one.
 
 ## Champion versus challenger
 
@@ -78,7 +88,7 @@ when the available evidence does not support one.
 
 ## Relationship to the next intelligence phase
 
-**KAIROS INTELLIGENCE & PERFORMANCE RESEARCH — PHASE 1** should place this ledger behind a
+Phase 1A now requires Phase 1B to place this ledger behind a
 point-in-time information architecture, multi-horizon market-state engine, and versioned causal
 feature registry. Tick, second, minute, and hour state must use rolling causal windows and retain
 deterministic lineage for volatility, spread/liquidity/activity, trend/range, and regime context.
@@ -109,8 +119,10 @@ liquidity, volatility, structural-break, and regime stresses.
 
 ## Design gates before implementation
 
-A separately reviewed implementation decision should define storage ownership, canonical
-serialization, signing/checkpoint custody, concurrency, retention, privacy classifications,
-outcome-finalization rules, metric contracts, independent-review roles, and recovery from a broken
-hash chain. It must preserve KAIROS point-in-time semantics and the existing trial and holdout
-ledgers rather than invent a parallel bypass.
+A separately reviewed Phase 1B implementation decision must implement—not redefine—the normative
+specification's canonical serialization, outcome-reconciliation, metric, event-kind, forecast/
+outcome-field, status-transition, Mistake Taxonomy V1, comparability, and abstention contracts. It
+must separately approve operational storage ownership, signing/checkpoint custody, concurrency,
+retention, privacy classifications, independent-review roles, and preserve-partial recovery from a
+broken hash chain. It must preserve KAIROS point-in-time semantics and the existing trial and
+holdout ledgers rather than invent a parallel bypass.

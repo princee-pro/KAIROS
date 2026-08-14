@@ -1,7 +1,9 @@
 # Prompt for the next Codex session
 
 Continue from the exact current KAIROS repository state. Read `AGENTS.md`, `README.md`, the roadmap,
-ADR-0009 through ADR-0016, the
+ADR-0009 through ADR-0017, the
+[frozen Phase 1A specification](PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md), its
+[tracked manifest](../policies/kairos-phase-1a-specification-manifest-v1.json), the
 [final Foundation closure record](data-sources/dukascopy-foundation-closure-2026-08-14.md), and the
 tracked acquisition, materialization, validation, regime, holdout-commitment, and
 readiness-attestation records before changing anything. Preserve every immutable raw and derived
@@ -72,39 +74,30 @@ execution_authorized = false
 capital_deployment_authorized = false
 ```
 
-The next work package is **KAIROS INTELLIGENCE & PERFORMANCE RESEARCH — PHASE 1**. Begin with
-reviewed specifications and architecture only; do not implement the phase, fit or tune a model,
-claim an edge, promote a candidate, connect a broker, or add execution. Reconcile the design across
-these tracks:
+Phase 1A is complete. `kairos_phase_1a_causal_research_specification.v1` is `FROZEN`; its semantic
+contract SHA-256 is `20c61e8e526a64aa84c93987aadb6180674ab1587ae3c928c679b87b2e009855`,
+its manifest-file SHA-256 is
+`3ad00fc5ef2755f96783e5bf55aeacc7ee7e4d2f292db18840ec9e92a145d215`, and its normative-document
+SHA-256 is `f232b716f9c27e13efa4c44393256e8de3627eabf5cfc0ebca95a03ab074f8c2`.
+Do not edit V1 research rules after results; a normative change requires V2 and a new ADR.
 
-- **A — Point-in-Time Information Architecture:** `event_time`, `available_time`, `ingested_time`,
-  causal availability, revisions, and source identity/provenance.
-- **B — Multi-Horizon Market State Engine:** tick plus second/minute/hour state, causal rolling
-  windows, volatility, spread/liquidity/activity, trend/range, regimes, and deterministic lineage.
-- **C — Causal Feature Registry:** feature ID/version, source dependencies, availability rule,
-  lookback, transformation, missing-data rule, leakage tests, and lineage hash.
-- **D — Benchmark Library:** persistence, historical-conditional, simple time-series,
-  linear/logistic, and carefully specified momentum/reversion baselines, with no presumed edge.
-- **E — Research Journal / Evidence Ledger:** append-only forecasts, evidence, versions, regime,
-  probabilities, uncertainty, horizon, later outcomes, errors, calibration, experiments,
-  promotion/rejection, postmortems, and drift.
-- **F — Mistake Taxonomy:** direction, magnitude, timing, regime, latency, source, calibration,
-  event-shock, structural-break, cost-underestimation, and insufficient-evidence errors.
-- **G — Source Reputation / External Intelligence:** future legitimate macro, central-bank, rates,
-  calendar, news, cross-asset, commodity, risk-sentiment, and positioning sources with licensing,
-  causal times, revisions, latency, health, reliability, and usefulness contracts.
-- **H — Champion / Challenger Research:** frozen champion, parallel immutable challengers, identical
-  evidence/windows, explicit promotion gates, calibration, drift, and no silent modification.
-- **I — Robustness / Stress Laboratory:** bootstrap, heavy tails, spread/latency/liquidity/volatility
-  shocks, structural breaks, regime stress, and sensitivity analysis.
-- **J — Live Paper Observation (future only):** human-reviewed observation and journaled forecasts
-  only; no broker account, automated execution, capital movement, or implied holdout opening.
+The next possible package is **Phase 1B contract and engine implementation**, but it requires a
+separate reviewed authorization. Keep it fixture-only initially. Implement the frozen clocks,
+five-minute decision observations, four elapsed horizons, future-mid labels, reusable state,
+feature registry, mandatory benchmarks, metric/cost/fold policies, Evidence Ledger, taxonomy,
+research champion governance, Stress Laboratory, and explicit abstention exactly as specified.
+Do not silently reuse the legacy cost-conditioned BUY/HOLD/SELL label, alias modeled
+`received_time` to factual ingestion, or conflate synthetic LOW/NORMAL/HIGH regime with the causal
+five-dimensional daily regime.
 
-Define dependencies, contracts, acceptance tests, independent-review points, and a staged
-implementation order for those tracks. Preserve point-in-time causality and require realistic costs
-and uncertainty. Any future implementation must be a separate reviewed work package with strict
-typing, at least 95% branch coverage, lint, tests, package build, and frontend checks.
+Before any production fit or comparison, create and independently review a finite
+`phase_1b_experiment_plan.v1` binding exact admissible feature versions, candidate families and
+hyperparameter grids, seeds, dependency/environment lock, implementation hashes, complexity order,
+and experiment budget. Production data access and fitting require another explicit authorization.
+The 2024–2025 PRE_HOLDOUT_VALIDATION role is one-shot confirmation only and cannot tune anything.
 
-The final holdout can be opened only by a later, separately reviewed irreversible decision after
-the complete research specification and every data, feature, model, evaluation, cost, and policy
-choice is frozen. Checkpoint 0.5 remains locked.
+Do not connect an external or live source, calculate strategy profitability in an implementation
+package, claim an edge, promote a candidate, connect a broker, add execution, or move capital. Run
+strict typing, at least 95% branch coverage, lint, tests, package build, and frontend checks. The
+final holdout can be opened only by a later, separately reviewed irreversible decision after every
+data, feature, model, evaluation, cost, and policy choice is frozen. Checkpoint 0.5 remains locked.

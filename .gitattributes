@@ -1,2 +1,3 @@
 tests/fixtures/golden/eurusd_simulation_quotes.jsonl text eol=lf
 frontend/src/data/simulation-results.json text eol=lf
+docs/PHASE_1A_CAUSAL_RESEARCH_SPECIFICATION.md text eol=lf
