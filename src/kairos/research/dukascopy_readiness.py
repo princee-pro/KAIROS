@@ -174,9 +174,11 @@ class DukascopyResearchReadinessPinsV1(StrictContract):
             raise ValueError("validation report path differs from its frozen pins")
         if self.validation_report_file_sha256 != self.holdout_pins.validation_report_sha256:
             raise ValueError("validation report hashes diverged across readiness pins")
-        expected_manifest = Path(self.holdout_pins.materialized_dataset_directory) / (
-            "dataset-manifest.json"
-        )
+        dataset_directory = str(self.holdout_pins.materialized_dataset_directory)
+        if re.match(r"^[A-Za-z]:[\\/]", dataset_directory):
+            expected_manifest = str(PureWindowsPath(dataset_directory) / "dataset-manifest.json")
+        else:
+            expected_manifest = str(Path(dataset_directory) / "dataset-manifest.json")
         if _normalized(self.dataset_manifest_path) != _normalized(expected_manifest):
             raise ValueError("dataset manifest path differs from its frozen dataset directory")
         configured_paths = (
