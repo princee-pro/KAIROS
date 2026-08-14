@@ -1,5 +1,10 @@
 # KAIROS JForex historical exporters
 
+> Historical exporter documentation. The pilot and both full acquisitions are complete. Do not run
+> either exporter, JForex acquisition, or production validator again. The steps below preserve the
+> original evidence procedure, not current authority. See the
+> [final Foundation reconciliation](../../docs/data-sources/dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 `KairosHistoricalTickExporter.java` is a historical-only JForex strategy for the fixed Foundation
 0.4 EUR/USD pilot. It never obtains an order engine, reads account fields, or submits an order. It
 uses the official `IHistory.readTicks` callback supplied by Dukascopy Support.
@@ -62,20 +67,18 @@ ADR-0008. It preserves the same historical-only safety boundary while adding:
 
 Its defaults cover only the validated one-week pilot. The range, regime roles, storage budget,
 sealed final-holdout boundary, private evidence, and external-drive capacity were approved on
-2026-07-29. The complete compile, acquisition, validation, comparison, and private-evidence
-instructions are in the
+2026-07-29. The complete historical compile, acquisition, validation, comparison, and
+private-evidence instructions are in the
 [partitioned acquisition runbook](../../docs/data-sources/dukascopy-jforex-partitioned-acquisition.md).
-Do not start a multi-year run until the separate
-[external-drive route](../../docs/data-sources/dukascopy-jforex-storage-routing-2026-07-29.md) passes
-its physical-disk/emptiness preflight, separately authorized native NTFS preparation, junction byte
-probe, and routed default-week smoke and KAIROS issues an exact first-run card. The current exFAT
-volume is not an approved authoritative acquisition target.
+The separate [external-drive route](../../docs/data-sources/dukascopy-jforex-storage-routing-2026-07-29.md)
+later passed after the clean reinstall, native NTFS preparation, junction byte probe, and routed
+default-week smoke. Those completed gates are audit history, not authorization for another run.
 
 The partitioned source passed compilation and two controlled one-week runtime acquisitions in the
 user's JForex demo environment on 2026-07-22. Both batches passed independently, their compressed
 partitions were byte-identical, and their decompressed tick bytes were identical to both earlier
 official-JForex pilots. The first controlled two-partition boundary smoke subsequently passed with
 two complete partitions and one clean adjacent boundary. Its independent repeat also passed: both
-partitions were byte-identical and all 963,951 keyed rows were unchanged. No large download or
-performance research is authorized until the external-drive route smoke and separate first-run
-authorization pass.
+partitions were byte-identical and all 963,951 keyed rows were unchanged. No performance research
+was authorized by those pilots. Both later full acquisitions are complete and must not be rerun;
+current research status is recorded in the final Foundation reconciliation.

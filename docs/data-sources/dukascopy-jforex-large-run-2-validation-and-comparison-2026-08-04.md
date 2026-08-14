@@ -1,5 +1,10 @@
 # Dukascopy JForex large acquisition 2 validation and comparison
 
+> Historical evidence and command record. Preserve the raw failure, passed adjudication, and
+> comparison unchanged; do not execute the commands or rerun any acquisition or production gate.
+> Current status is recorded in the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 ## Decision
 
 **The second full acquisition and its exact anomaly adjudication are complete.** Its raw batch
@@ -117,5 +122,8 @@ The recorded integrity outcome is 574 byte-identical partitions, zero revised pa
 findings, and `revision_gate_passed=true`. The canonical-source verification later passed with the
 decision preserved unchanged as `LEGACY_WINDOWS_CRLF_EQUIVALENT`. The post-materialization handoff
 then closed the preflight, derived-materialization, and independent-validation gates.
-`performance_research_ready=false` now has exactly two blockers:
-`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`.
+At that handoff stage, `performance_research_ready=false` had exactly two blockers:
+`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Reviewed production
+evidence later closed both while leaving this dated comparison record unchanged. The separate final
+readiness attestation remains uncreated. See the
+[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).

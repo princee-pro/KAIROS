@@ -57,11 +57,23 @@ without valid out-of-sample evidence.
   partitions and 280,870,803 callbacks, with exactly 5,536 quarantined rows, `findings=[]`,
   `raw_evidence_read=false`, and `holdout_payload_read=false`. The validation-report SHA-256 is
   `ebf217d4a6d5154022a5e5b7616c6f2de9887121a4dc85dd402d728ce7cc13aa`.
-  `performance_research_ready` remains false with exactly two blockers:
-  `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`.
-  ADR-0014 and ADR-0015 now implement fixture-tested, production-pinned gates for those two
-  blockers. The real production regime review has not run and the real sealed-holdout commitment
-  has not been created; implementation alone closes neither blocker.
+  Reviewed external production evidence then records that the ADR-0014 causal regime review passed
+  at repository commit `a6bb2cb45b2ce3f631652d599b46ad04a86341c7`: 3,128 daily
+  observations, `underrepresented_regimes=[]`, `findings=[]`, and report SHA-256
+  `c61e9efa3842cbc72b22f5f31864733353a61e75adfcb75971f69c4b5d975a16`. Its two
+  evidence warnings remain, exactly and in order,
+  `KNOWN_QUARANTINE_DAYS_EXCLUDED_FROM_CLASSIFICATION_AND_CAUSAL_HISTORY:2024-10-09,2024-10-10`
+  and `MISSING_WEEKDAY_BUCKETS:2`. The production SEALED holdout commitment was then created at
+  approved UTC time `2026-08-11T12:59:52.421Z` and independently verified unchanged. It binds
+  exactly partitions 522 through 573 over `[2025-01-06T00:00:00+00:00,
+  2026-01-05T00:00:00+00:00)`, records `holdout_payload_read=false`, and has file SHA-256
+  `16229b6e423ce0bef374d0ff41a1b25e44db1d7bceb969bf7ee26990d7e247e0` and contract
+  SHA-256 `361c74f01e5577f0851b94b4d1882c05446960c068d87c8b7ede12595ad81b85`.
+  `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED` are closed.
+  ADR-0016 implements the fixture-tested metadata-only final reconciliation gate, but its real
+  create-once `dukascopy_research_readiness_attestation.v1` has not been created.
+  `performance_research_ready` therefore remains false with exactly one current blocker:
+  `RESEARCH_READINESS_ATTESTATION_REQUIRED`.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -98,15 +110,16 @@ npm run build
 Preserve both full batches, both failed raw validation reports, both passed adjudication reports,
 the adjudicated comparison, three targeted anomaly observations, frozen lineage plan, storage
 route, unchanged Java exporter, verified canonical decision, canonical derived dataset and
-manifest, and passed independent validation report. Do not rerun the production preflight,
-materializer, or validator as routine work, and do not replace or mutate any create-once output.
+manifest, passed independent validation report, passed regime report, and verified SEALED holdout
+commitment. Do not rerun any acquisition, canonical-materialization preflight, materializer,
+validator, regime review, holdout sealing, or holdout verification, and do not replace or mutate
+any create-once output.
 
-The only remaining performance-research blockers are
-`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Their implementation is
-complete. The next work is limited to separate human review of the final committed gates, frozen
-policy, exact commands, approved host and proposed create-once destinations. Do not run either
-production gate without that explicit approval, and do not inspect final-holdout payloads. Keep all
-52 final-holdout partitions sealed. Do not start another acquisition, run JForex, weaken raw
-validation, edit or delete raw evidence, impute the bad interval, fit or tune a strategy, implement
-Checkpoint 0.5 services, open the final holdout, or promote a model without a separate reviewed
-decision.
+The only current performance-research blocker is `RESEARCH_READINESS_ATTESTATION_REQUIRED`. The
+next work is limited to separate human review of the final committed ADR-0016 implementation,
+frozen pins, exact preflight and attestation commands, approved Windows host, proposed create-once
+destination, and explicit UTC attestation timestamp. Do not run the real readiness attestation
+without that approval, and do not inspect final-holdout payloads. Keep all 52 final-holdout
+partitions SEALED. Do not start another acquisition, run JForex, weaken raw validation, edit or
+delete raw evidence, impute the bad interval, fit or tune a strategy, implement Checkpoint 0.5
+services, open the final holdout, or promote a model without a separate reviewed decision.

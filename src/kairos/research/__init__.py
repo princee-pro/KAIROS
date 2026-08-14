@@ -29,6 +29,14 @@ from kairos.research.contracts import (
 )
 from kairos.research.dataset import ResearchDataError, build_feature_rows, build_research_samples
 from kairos.research.diagnostics import DiagnosticError, calibration_report, regime_metrics
+from kairos.research.dukascopy_readiness import (
+    DukascopyResearchReadinessAttestationV1,
+    DukascopyResearchReadinessError,
+    DukascopyResearchReadinessPreflightV1,
+    DukascopyResearchReadinessResult,
+    attest_dukascopy_research_readiness,
+    preflight_dukascopy_research_readiness,
+)
 from kairos.research.evaluation import (
     EvaluationError,
     adverse_cost_config,
@@ -64,6 +72,10 @@ __all__ = [
     "CandidateSpecV1",
     "DatasetKind",
     "DiagnosticError",
+    "DukascopyResearchReadinessAttestationV1",
+    "DukascopyResearchReadinessError",
+    "DukascopyResearchReadinessPreflightV1",
+    "DukascopyResearchReadinessResult",
     "EvaluationError",
     "ExecutableLabelV1",
     "FeatureConfigV1",
@@ -91,6 +103,7 @@ __all__ = [
     "WalkForwardConfigV1",
     "WalkForwardFoldV1",
     "adverse_cost_config",
+    "attest_dukascopy_research_readiness",
     "brier_score",
     "build_feature_rows",
     "build_inner_folds",
@@ -102,6 +115,7 @@ __all__ = [
     "fit_standardizer",
     "predict_candidate",
     "predictions_to_orders",
+    "preflight_dukascopy_research_readiness",
     "regime_metrics",
     "reserve_holdout",
     "run_walk_forward_research",

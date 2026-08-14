@@ -146,4 +146,7 @@ inspect holdout performance, or treat adjudication or repeatability as evidence 
 
 Those instructions record the boundary before materialization authorization and are not a current
 request to rerun either entry point. The production dataset and independent validation later passed;
-only `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED` remain.
+at the later materialization-handoff stage only `REGIME_COVERAGE_REVIEW_REQUIRED` and
+`SEALED_HOLDOUT_COMMITMENT_REQUIRED` remained. Reviewed production evidence subsequently closed
+both. The separate final readiness attestation remains uncreated. See the
+[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).

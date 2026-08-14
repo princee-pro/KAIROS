@@ -48,6 +48,25 @@ Sealed-holdout artifacts must remain absent until a separately authorized final-
 - Drift can trigger a review, demotion, or research stop, but cannot auto-promote a challenger or
   connect a model to execution.
 
+## Relationship to the next intelligence phase
+
+The broader next-phase design should place this ledger behind a point-in-time market-intelligence
+layer, multi-source real-time ingestion architecture, and versioned causal feature registry.
+Market, news, macro, rates, and cross-asset inputs need explicit source identity, licensing,
+availability, revision, staleness, and missingness contracts before they can support a forecast.
+Every feature must bind its source IDs, availability cutoff, lookback, code/configuration hash, and
+leakage-test result.
+
+The prediction journal should later reconcile each forecast to the outcome only when that outcome
+became observable. Error attribution should separate data, availability, regime, calibration, cost,
+feature, and model causes. Calibration and drift monitoring should remain regime-aware and feed
+explicit review events, not silent parameter or model changes.
+
+The research console may surface intelligence, forecasts, realized outcomes, error attribution,
+experiments, champion/challenger comparisons, drift, and calibration. A future separately reviewed
+live paper-observation mode may observe inputs and record forecasts only. It must not obtain broker
+credentials or account access, submit an order, automate execution, or deploy capital.
+
 ## Design gates before implementation
 
 A separately reviewed implementation decision should define storage ownership, canonical

@@ -1,6 +1,12 @@
 # Dukascopy JForex external-drive storage routing
 
-## Decision state
+> Historical routing record. After a clean reinstall, the dedicated disk was separately approved,
+> formatted as native NTFS, verified healthy, routed through the narrow junction, and passed its byte
+> probe and one-week smoke. Both full acquisitions and all later Foundation data gates are complete.
+> Do not execute the staged commands below or rerun JForex. See the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
+## Historical decision state before the clean reinstall
 
 **Capacity, physical-disk safety, and safe-discard pass; host-exposure and filesystem preparation
 remain blocked; no filesystem write or JForex run is authorized.**
@@ -617,11 +623,12 @@ Success requires:
 
 The prior validated callback count is an exact smoke expectation, not a profitability result.
 
-### Stage 3 - first multi-year run card
+### Historical Stage 3 - first multi-year run card
 
-The first 574-partition acquisition remains blocked until Stage 2 is validated and a separate exact
-run card is issued. The second independent multi-year acquisition must not begin until the first
-batch has completed, remained unchanged, and passed independent validation.
+At issuance, the first 574-partition acquisition remained blocked until Stage 2 was validated and a
+separate exact run card was issued. The second independent multi-year acquisition could not begin
+until the first batch had completed, remained unchanged, and passed independent validation. Both
+later completed; this paragraph is not authority to rerun either acquisition.
 
 ## Holdout handling on the routed drive
 
@@ -629,7 +636,8 @@ The raw 574-partition UUID directory must remain intact because its batch manife
 complete tree. Do not move, rename, unzip, chart, or manually open final-holdout partitions
 `p00522` through `p00573`.
 
-Integrity validators may stream those partitions only for schema, hash, range, ordering, book, and
-repeat-revision checks. Development and pre-holdout derived datasets must be written outside the raw
-tree and must exclude those 52 final-holdout partitions. A later reviewed checkpoint will create
-the sealed holdout manifest and write-once ledger commitment without inspecting performance.
+Integrity validators were permitted to stream those partitions only for schema, hash, range,
+ordering, book, and repeat-revision checks. Development and pre-holdout derived datasets remain
+outside the raw tree and exclude those 52 final-holdout partitions. The later metadata-only SEALED
+commitment was created and independently verified with `holdout_payload_read=false`; it remains
+unchanged and does not authorize any further payload access.

@@ -11,7 +11,7 @@ import os
 import stat
 import subprocess
 from collections import Counter, defaultdict, deque
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -1908,11 +1908,18 @@ def _write_exact_report_payload(stream: BinaryIO, payload: bytes) -> None:
 
 
 def _write_report_under_lock(
-    destination: Path, payload: bytes, lock: _ReportParentLock
+    destination: Path,
+    payload: bytes,
+    lock: _ReportParentLock,
+    *,
+    before_create: Callable[[], None] | None = None,
+    after_persist: Callable[[], None] | None = None,
 ) -> tuple[str, _FileState]:
     payload_sha256 = hashlib.sha256(payload).hexdigest()
     descriptor: int | None = None
     try:
+        if before_create is not None:
+            before_create()
         if lock.posix_fd is not None:  # pragma: no cover - platform adapter
             flags = os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
             descriptor = os.open(
@@ -1953,6 +1960,8 @@ def _write_report_under_lock(
                 raise RegimeCoverageInputError(
                     "regime report changed before its anchored handle closed"
                 )
+            if after_persist is not None:
+                after_persist()
     except OSError as exc:
         raise RegimeCoverageInputError(f"cannot create regime coverage report: {exc}") from exc
     finally:

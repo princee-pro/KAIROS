@@ -6,6 +6,9 @@ The post-materialization handoff received on 2026-08-11 records that the separat
 ADR-0013 production materialization and its independent validation both passed. The current
 non-sensitive outcome is recorded in the
 [post-materialization validation handoff](dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
+Reviewed later evidence also records the passed regime review and verified SEALED commitment in the
+[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md). The real
+final readiness attestation remains uncreated.
 The remainder of this document preserves the read-only preflight gate as it existed before those
 operations; it is not a current instruction to rerun them.
 

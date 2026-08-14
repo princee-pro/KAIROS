@@ -1,6 +1,13 @@
 # Dukascopy JForex partitioned acquisition runbook
 
-## Current status
+> Historical runbook. Both 574-partition acquisitions, their validations and adjudications, the
+> comparison, materialization, independent validation, regime review, and SEALED commitment are
+> complete. Do not execute any phase or run JForex again. Preserve the procedure below for audit
+> history and use the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md) for
+> current status.
+
+## Historical status before the full acquisitions
 
 The acquisition software and validators are implemented and tested. On 2026-07-22, the checked-in
 exporter compiled successfully in JForex demo and its first controlled one-week runtime batch passed
@@ -8,8 +15,8 @@ validation. A second independent one-week batch also passed, and the two compres
 byte-identical with zero revised rows. Two independent controlled two-partition boundary smokes also
 passed: both partitions were byte-identical, all 963,951 keyed rows were unchanged, and each batch
 had one clean adjacent boundary. On 2026-07-29 the range, holdout, private evidence, and 931.47 GB
-`E:` capacity gates passed. No multi-year batch has been authorized or downloaded; the
-external-drive route and one-week route smoke are the remaining pre-run gate.
+`E:` capacity gates passed. At that time no multi-year batch had been authorized or downloaded; the
+external-drive route and one-week route smoke were the remaining pre-run gates.
 
 The hashes and aggregate boundary evidence are recorded in the
 [two-partition smoke validation](dukascopy-jforex-two-partition-smoke-validation-2026-07-22.md).
@@ -18,9 +25,10 @@ recorded in the
 [multi-year preflight](dukascopy-jforex-multiyear-preflight-2026-07-22.md).
 
 The approved external-drive routing design is recorded in
-[the storage-routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). Do not start a
-multi-year date range until its read-only preflight, junction probe, and routed one-week smoke pass.
-Do not use the website CSV exporter or an unofficial `.bi5` downloader.
+[the storage-routing gate](dukascopy-jforex-storage-routing-2026-07-29.md). At issuance, a
+multi-year date range could not start until its read-only preflight, junction probe, and routed
+one-week smoke passed. The website CSV exporter and unofficial `.bi5` downloaders were never
+authorized.
 
 ## What the new exporter does
 
@@ -168,6 +176,7 @@ A batch is rejected if any of the following occurs:
 - an unexpected or missing partition directory exists; or
 - the acquisition happened before the historical interval ended.
 
-Even two clean repeated batches remain blocked from performance research until the range/regime
-review, private source-evidence verification, derived availability manifests under ADR-0007, and
-all leakage/holdout gates pass.
+At issuance, even two clean repeated batches remained blocked from performance research until the
+range/regime review, private source-evidence verification, derived availability manifests under
+ADR-0007, and all leakage/holdout gates passed. The banner above records the subsequent status
+without rewriting that historical acceptance rule.

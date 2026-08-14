@@ -1,5 +1,10 @@
 # Dukascopy JForex two-partition boundary smoke validation
 
+> Historical smoke evidence. Its scoped false readiness state and blocker list must remain
+> unchanged, but its next-action language is superseded. Do not rerun JForex, this smoke, or any
+> production gate. See the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 ## Technical decision
 
 Two private, independently generated two-partition runtime acquisitions from

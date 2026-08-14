@@ -1,7 +1,7 @@
 # ADR 0014: Causal pre-holdout regime-coverage gate
 
 Date: 2026-08-11
-Status: Accepted; production review not run
+Status: Accepted; production review passed, with reviewed evidence received 2026-08-11
 
 ## Context
 
@@ -67,12 +67,46 @@ The review reads pre-holdout derived ticks because their empirical distributions
 of the gate. Structurally, it has no raw-source or final-holdout path input, iterates only the 522
 manifest entries, rejects holdout indices and timestamps, and publishes only a descriptive report.
 
-This decision implements and tests the gate against synthetic fixtures. It does **not** record a
-production regime result, approve the proposed output path, close either blocker, authorize model
-fitting, or establish a trading edge. Running the production command requires a separate human
-review of the final committed code, policy hashes, exact command and destination.
+The implementation work package for this decision implemented and tested the gate against synthetic
+fixtures. At that point it did **not** record a production regime result, approve the proposed output
+path, close either blocker, authorize model fitting, or establish a trading edge. The later reviewed
+production outcome is recorded below and does not change those implementation-time facts.
 
 The production review is intentionally a long-running, single-process scan and recheck of all 522
 manifested payloads. It has no resume or checkpoint mode. An interruption never authorizes a second
 writer: any partial or unexpected output at the proposed path must remain untouched for reviewed
 recovery, and the operator must not delete, repair, overwrite or silently retry it.
+
+## Production outcome received 2026-08-11
+
+Reviewed external production evidence records that the create-once review ran at exact repository
+commit `a6bb2cb45b2ce3f631652d599b46ad04a86341c7` and passed:
+
+- dataset-manifest file SHA-256:
+  `49d97aa67842d7c65fc16d2c0bbfc4e05245d656055ec9ec525021e7a7ddd90b`;
+- validation-report file SHA-256:
+  `ebf217d4a6d5154022a5e5b7616c6f2de9887121a4dc85dd402d728ce7cc13aa`;
+- policy-file SHA-256:
+  `fbc6c7ab9850b519427d9d25649e9c9956c2908f4bab164f8fc6d1c2adc3e22c`;
+- policy-contract SHA-256:
+  `f1365d8d926597c17aa92377667e2d0fa6ec8023d91899597d5ebb03af70808a`;
+- report-contract SHA-256:
+  `7e6267d5ca73d27c168b1496089b2f1633f12c14a294da181a4fb33159e3302f`;
+- report-file SHA-256:
+  `c61e9efa3842cbc72b22f5f31864733353a61e75adfcb75971f69c4b5d975a16`;
+- reviewed interval:
+  `[2015-01-05T00:00:00+00:00, 2025-01-06T00:00:00+00:00)`;
+- daily observations: `3,128`;
+- `coverage_passed=true`, `underrepresented_regimes=[]`, and `findings=[]`.
+
+The report preserves these warnings exactly and in order:
+
+1. `KNOWN_QUARANTINE_DAYS_EXCLUDED_FROM_CLASSIFICATION_AND_CAUSAL_HISTORY:2024-10-09,2024-10-10`
+2. `MISSING_WEEKDAY_BUCKETS:2`
+
+They did not invalidate the frozen policy and must not be removed, renamed, reordered, reclassified,
+or used to justify a rerun. The accepted result closes `REGIME_COVERAGE_REVIEW_REQUIRED`. At that
+point the report correctly retained only `SEALED_HOLDOUT_COMMITMENT_REQUIRED`; ADR-0015 later closed
+that separate blocker. Neither result authorizes final-holdout access or independently establishes
+research readiness. See the
+[final Foundation reconciliation](../data-sources/dukascopy-final-foundation-reconciliation-2026-08-11.md).

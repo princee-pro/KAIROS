@@ -1,7 +1,7 @@
 # ADR 0015: Metadata-only production sealed-holdout commitment
 
 Date: 2026-08-11
-Status: Accepted; production commitment not created
+Status: Accepted; production commitment created and independently verified 2026-08-11
 
 ## Context
 
@@ -46,7 +46,7 @@ The gate:
    the exact gate repository commit, accepts exactly one canonical SEALED record, and rejects any
    append, replacement or identity drift.
 
-The proposed production commitment path is:
+The proposed production commitment path at adoption was:
 
 ```text
 D:\KAIROS_PRIVATE\validation\sealed-holdout-a050ef31-1133-4afe-b833-aecfc0cb6a1a\holdout-commitment.jsonl
@@ -64,13 +64,39 @@ manifests. Its code path contains no operation on a holdout payload. An independ
 bind the resulting canonical bytes by file SHA-256 without gaining any permission to inspect tick
 data.
 
-Creating the artifact is irreversible under normal operation. It requires separate human approval
-of the final committed implementation, exact path, exact command, UTC seal timestamp and operating
-host. Independent review of the resulting digest is a distinct follow-up step. Any partial or
-unexpected artifact remains in place for reviewed recovery; it must not be deleted, repaired,
-overwritten or silently retried.
+Before production creation, the irreversible artifact required separate human approval of the final
+committed implementation, exact path, exact command, UTC seal timestamp, and operating host.
+Independent review of the resulting digest was a distinct follow-up step. Any partial or unexpected
+artifact remains in place for reviewed recovery; it must not be deleted, repaired, overwritten, or
+silently retried.
 
-This decision implements and tests the gate using synthetic fixtures. It does **not** create the
-real commitment, approve the proposed destination, close
-`SEALED_HOLDOUT_COMMITMENT_REQUIRED`, open the holdout, authorize model fitting, or establish a
-trading edge.
+The implementation work package for this decision implemented and tested the gate using synthetic
+fixtures. At that point it did **not** create the real commitment, approve the proposed destination,
+close `SEALED_HOLDOUT_COMMITMENT_REQUIRED`, open the holdout, authorize model fitting, or establish
+a trading edge. The later reviewed production outcome is recorded below.
+
+## Production outcome received 2026-08-11
+
+Reviewed external production evidence records that the commitment was created at approved UTC time
+`2026-08-11T12:59:52.421Z` with:
+
+- `status=SEALED`;
+- canonical batch `a050ef31-1133-4afe-b833-aecfc0cb6a1a`;
+- commitment repository commit `a6bb2cb45b2ce3f631652d599b46ad04a86341c7`;
+- materialization repository commit `fa4f7b3e79ea9833bd2429cfa08acb9f3f364ed5`;
+- exact holdout interval
+  `[2025-01-06T00:00:00+00:00, 2026-01-05T00:00:00+00:00)`;
+- exactly 52 partitions with indices 522 through 573;
+- `holdout_payload_read=false`;
+- file SHA-256
+  `16229b6e423ce0bef374d0ff41a1b25e44db1d7bceb969bf7ee26990d7e247e0`; and
+- contract SHA-256
+  `361c74f01e5577f0851b94b4d1882c05446960c068d87c8b7ede12595ad81b85`.
+
+Independent metadata-only verification passed against those exact digests and repository identity.
+The file SHA-256 was identical before and after verification, and the commitment remained unchanged.
+This closes `SEALED_HOLDOUT_COMMITMENT_REQUIRED`; it does not alter the contract's literal
+`performance_research_ready=false`, open the holdout, or by itself create a final aggregate
+readiness authorization. See the
+[final Foundation reconciliation](../data-sources/dukascopy-final-foundation-reconciliation-2026-08-11.md)
+and [ADR-0016](0016-final-dukascopy-research-readiness-attestation.md).

@@ -1,5 +1,10 @@
 # Dukascopy intake review - opened 2026-07-18, revised 2026-07-22
 
+> Historical decision record. The pilot, scalable acquisitions, materialization, validation, regime
+> review, and SEALED commitment described as future gates below all have later evidence. Do not use
+> this record as authority to rerun JForex or any production gate. See the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 ## Decision
 
 **Permission gate passed for the private research uses described in the user's request. Technical

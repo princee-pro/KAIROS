@@ -31,8 +31,9 @@ production Dukascopy boundary uses the separate [ADR-0015](adr/0015-metadata-onl
 `dukascopy_sealed_holdout_commitment.v1` contract. It commits to exact metadata for source
 partitions 522-573 while performing no open, resolve, stat or hash operation on a holdout tick
 payload. The production contract is SEALED-only; its reserved artifact cannot be read, created or
-opened through the generic ledger. Creating the real commitment still requires a separately
-reviewed command and does not authorize holdout access.
+opened through the generic ledger. The real commitment was created at approved UTC time
+`2026-08-11T12:59:52.421Z` and independently verified unchanged with
+`holdout_payload_read=false`. Its `SEALED` state does not authorize holdout access.
 
 Development folds are chronological and expanding. A purge removes training observations whose
 label interval could overlap a test block. An embargo is an additional gap between the last eligible
@@ -64,8 +65,10 @@ policy uses only completed prior eligible UTC days and receives no labels, candi
 P&L. Volatility, spread, liquidity/activity, trend/range and stress/calm bands must meet predeclared
 count, share and multi-year floors. The two UTC dates touched by the known 5,536-row quarantine are
 recorded as incomplete and receive neither classification nor causal-history credit. The gate
-cannot inspect final-holdout payloads. Its implementation is complete, but no production report has
-been run or accepted.
+cannot inspect final-holdout payloads. The reviewed production report passed with 3,128 daily
+observations, no underrepresented regime, no finding, and the exact warnings
+`KNOWN_QUARANTINE_DAYS_EXCLUDED_FROM_CLASSIFICATION_AND_CAUSAL_HISTORY:2024-10-09,2024-10-10`
+and `MISSING_WEEKDAY_BUCKETS:2`.
 
 Each selected candidate is converted to target-position research orders and passed through the
 existing simulator. The same fold is also evaluated with no-trade, momentum, mean-reversion, and
@@ -83,6 +86,9 @@ For licensed data, promotion still requires all outer folds, adverse costs, cali
 coverage, and transparent after-cost baselines to pass a separately reviewed policy. Foundation 0.4
 does not authorize broker connectivity, paper execution, or live capital.
 
-The production materialization and independent validation results do not change this boundary.
-Until the separately reviewed ADR-0014 regime report and ADR-0015 metadata-only SEALED commitment
-both pass, `performance_research_ready` remains false and no production fitting or tuning may begin.
+The production materialization, independent validation, passed ADR-0014 report, and verified
+ADR-0015 commitment do not change the sealed-holdout or promotion boundaries. They close the two
+upstream blockers, but the separate ADR-0016 create-once readiness attestation has not been created.
+Until it passes and is accepted, `performance_research_ready` remains false with
+`RESEARCH_READINESS_ATTESTATION_REQUIRED`, and no production fitting or tuning may begin. Even a
+future pass authorizes only a new, separately scoped PRE-HOLDOUT research work package.

@@ -1,5 +1,10 @@
 # Dukascopy JForex partitioned one-week pilot validation
 
+> Historical pilot evidence. Its scoped false readiness state and blocker list must remain
+> unchanged, but its next-action language is superseded. Do not rerun JForex, the acquisition, or
+> production validation. See the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 ## Technical decision
 
 Two private runtime acquisitions from `KairosPartitionedTickExporter` pass the KAIROS batch

@@ -42,10 +42,12 @@ This repository currently contains:
   immutable state immediately before staging, and publishes create-once output without replacement;
 - a verified post-materialization record for 522 canonical pre-holdout partitions and an
   independently passed validation report, while all 52 final-holdout partitions remain sealed;
-- an ADR-0014 causal descriptive regime-coverage gate with a hash-frozen policy and conservative
-  treatment of the two UTC dates touched by the registered quarantine;
-- an ADR-0015 metadata-only, create-once production holdout commitment and independent verifier
-  whose code path never opens, resolves, stats, or hashes a final-holdout tick payload;
+- a passed ADR-0014 causal descriptive regime-coverage review with a hash-frozen policy and
+  conservative treatment of the two UTC dates touched by the registered quarantine;
+- an ADR-0015 metadata-only production holdout commitment, created SEALED and independently
+  verified unchanged without opening, resolving, statting, or hashing a final-holdout tick payload;
+- an ADR-0016 metadata-only final readiness preflight and create-once attestation writer, implemented
+  and fixture-tested but not run against the production evidence;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -190,57 +192,62 @@ quarantine. It does not materialize a new tick dataset, open holdout tick files,
 pass, or authorize performance research. See
 [`ADR-0010`](docs/adr/0010-pre-holdout-logical-lineage-freeze.md).
 
-## Future production evidence gates (not run)
+## Reviewed production gates and future readiness attestation
 
-The ADR-0014 regime review and ADR-0015 metadata-only SEALED commitment are implemented and tested
-with repository fixtures. Neither real production action was run in this work package. Do not run
-either command until a human review separately approves the final commit, exact command, approved
-host and proposed output. Replace each angle-bracket placeholder with the independently reviewed
-value; do not paste a guessed or abbreviated commit.
+Reviewed external evidence records that the ADR-0014 production regime review passed at repository
+commit `a6bb2cb45b2ce3f631652d599b46ad04a86341c7`. It covers 3,128 daily observations over
+`[2015-01-05T00:00:00+00:00, 2025-01-06T00:00:00+00:00)`, with
+`underrepresented_regimes=[]`, `findings=[]`, and report SHA-256
+`c61e9efa3842cbc72b22f5f31864733353a61e75adfcb75971f69c4b5d975a16`. Its two warnings
+remain evidence and must be preserved exactly and in order:
 
-The future regime review reads only the 522 manifested pre-holdout derived payloads and creates one
-report at
-`D:\KAIROS_PRIVATE\validation\canonical-derived-a050ef31-1133-4afe-b833-aecfc0cb6a1a\regime-coverage-report.json`:
+1. `KNOWN_QUARANTINE_DAYS_EXCLUDED_FROM_CLASSIFICATION_AND_CAUSAL_HISTORY:2024-10-09,2024-10-10`
+2. `MISSING_WEEKDAY_BUCKETS:2`
+
+The ADR-0015 commitment was then created at approved UTC time `2026-08-11T12:59:52.421Z` and
+independently verified unchanged. It remains `SEALED`, covers exactly partitions 522 through 573,
+records `holdout_payload_read=false`, and has file SHA-256
+`16229b6e423ce0bef374d0ff41a1b25e44db1d7bceb969bf7ee26990d7e247e0` and contract
+SHA-256 `361c74f01e5577f0851b94b4d1882c05446960c068d87c8b7ede12595ad81b85`.
+Accordingly, `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED` are
+closed. Do not rerun either gate or its verifier. The complete non-sensitive evidence is recorded in
+the [final Foundation reconciliation](docs/data-sources/dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
+ADR-0016 implements a final metadata-only reconciliation. It reads only the frozen policy, canonical
+dataset manifest, validation report, regime report, and one-record SEALED commitment. Its public
+entry points accept no tick, partition, raw, feature, label, strategy, trade, or P&L path. The real
+production preflight and create-once writer were not run in this work package. Their only proposed
+output is:
+
+```text
+D:\KAIROS_PRIVATE\validation\canonical-derived-a050ef31-1133-4afe-b833-aecfc0cb6a1a\research-readiness-attestation.json
+```
+
+After separate human review of the final committed implementation, exact command, frozen pins,
+approved Windows host, and destination, the future read-only preflight command is:
 
 ```powershell
-uv run --no-sync python -B scripts/review_dukascopy_regime_coverage.py `
+uv run --no-sync python -B scripts/preflight_dukascopy_research_readiness.py `
   --repository-root "." `
   --expected-repository-commit "<FINAL_GATE_COMMIT>"
 ```
 
-The future holdout command reads only already-recorded metadata and creates one SEALED record at
-`D:\KAIROS_PRIVATE\validation\sealed-holdout-a050ef31-1133-4afe-b833-aecfc0cb6a1a\holdout-commitment.jsonl`:
+The preflight is not write authority. Only after its output is independently reviewed and the exact
+UTC attestation time is separately approved may the future create-once command be run:
 
 ```powershell
-uv run --no-sync python -B scripts/seal_dukascopy_holdout_commitment.py `
+uv run --no-sync python -B scripts/attest_dukascopy_research_readiness.py `
   --repository-root "." `
   --expected-repository-commit "<FINAL_GATE_COMMIT>" `
-  --sealed-at "<APPROVED_UTC_SEAL_TIMESTAMP>"
+  --attested-at "<APPROVED_UTC_ATTESTATION_TIMESTAMP>"
 ```
 
-After a different reviewer records the exact created-file SHA-256, verification is metadata-only:
-
-```powershell
-uv run --no-sync python -B scripts/verify_dukascopy_holdout_commitment.py `
-  --reviewed-file-sha256 "<INDEPENDENTLY_REVIEWED_COMMITMENT_FILE_SHA256>" `
-  --expected-gate-repository-commit "<FINAL_GATE_COMMIT>"
-```
-
-The regime review is intentionally long-running: it reads and classifies the full 280,870,803-row
-pre-holdout dataset and then rechecks every manifested payload before publication. It has no resume
-or checkpoint mode. Do not launch it as a routine smoke test, do not start a second copy, and do not
-delete or replace any partial or final report after an interruption. An unexpected artifact at the
-proposed path is a reviewed-recovery event. The holdout commitment follows the same create-once
-recovery rule: a partial file remains in place for independent inspection and must never be
-silently removed, repaired, overwritten or retried.
-
-A separately accepted regime `PASS` can close only `REGIME_COVERAGE_REVIEW_REQUIRED`. Creating,
-independently verifying and accepting the SEALED record can close only
-`SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Until both reviewed decisions are recorded,
-`performance_research_ready=false`; neither operation authorizes opening
-the holdout, model fitting, tuning, Checkpoint 0.5 work, or profitability claims. See
-[`ADR-0014`](docs/adr/0014-causal-regime-coverage-gate.md) and
-[`ADR-0015`](docs/adr/0015-metadata-only-sealed-holdout-commitment.md).
+Angle-bracket values are unresolved approvals, not defaults. Until that real attestation is created
+and accepted, `performance_research_ready=false` with the single current blocker
+`RESEARCH_READINESS_ATTESTATION_REQUIRED`. Even a future passing attestation authorizes only the
+canonical PRE-HOLDOUT dataset for the next research work package. It does not open the final
+holdout, establish predictive value or profitability, promote a model, connect a broker, authorize
+execution, or deploy capital. See [`ADR-0016`](docs/adr/0016-final-dukascopy-research-readiness-attestation.md).
 
 ## Run the cost-aware golden scenario
 
@@ -353,12 +360,14 @@ report SHA-256 is
 `ebf217d4a6d5154022a5e5b7616c6f2de9887121a4dc85dd402d728ce7cc13aa`. See the
 [`post-materialization validation record`](docs/data-sources/dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
 
-`performance_research_ready` remains `false` with exactly two blockers:
-`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. The next approved work
-has implemented those two gates in code and fixtures, but neither production gate has run. The next
-step is limited to separate human review of the final commit and exact future commands; it must not
-open the 52-week final holdout. Checkpoint 0.5 remains locked, and neither materialization,
-validation, nor gate implementation establishes a trading edge. A
+The separately reviewed ADR-0014 production regime report passed, and the ADR-0015 commitment was
+created SEALED and independently verified unchanged. Those two prior blockers are closed. The real
+ADR-0016 readiness attestation has not been created, so `performance_research_ready` remains `false`
+with only `RESEARCH_READINESS_ATTESTATION_REQUIRED`. The next step is limited to separate human
+review of the final commit, frozen pins, exact preflight and writer commands, approved Windows host,
+proposed destination, and UTC attestation time. It must not open the 52-week final holdout.
+Checkpoint 0.5 remains locked, and none of the completed data gates or the unrun readiness mechanism
+establishes a trading edge. A
 design-only, non-authorizing proposal for a future append-only research journal and evidence ledger
 is recorded in
 [`RESEARCH_JOURNAL_EVIDENCE_LEDGER_DESIGN.md`](docs/RESEARCH_JOURNAL_EVIDENCE_LEDGER_DESIGN.md).

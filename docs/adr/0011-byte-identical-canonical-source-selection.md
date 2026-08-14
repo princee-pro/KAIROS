@@ -74,6 +74,10 @@ create-once selection decision.
   decision change, or unexpected serialization fails closed.
 - At selection time, performance research remained blocked until canonical derived bytes and their
   manifest existed, regime coverage was reviewed, and the sealed-holdout commitment was separately
-  frozen. Materialization and validation later passed; the two review gates remain.
+  frozen. Materialization and validation later passed, and reviewed production evidence later closed
+  both review gates. The separate final readiness attestation remains uncreated.
 - This decision is evidence about reproducibility and lineage only; it is not evidence of an edge
   or profitability.
+
+The later gate outcomes are recorded in the
+[final Foundation reconciliation](../data-sources/dukascopy-final-foundation-reconciliation-2026-08-11.md).

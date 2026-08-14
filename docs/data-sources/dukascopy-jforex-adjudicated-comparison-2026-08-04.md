@@ -1,5 +1,9 @@
 # Dukascopy JForex adjudicated full-batch comparison — 2026-08-04
 
+> Historical comparison evidence. Preserve both acquisitions and this result unchanged; do not
+> rerun the comparator or any later production gate. Current status is recorded in the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 ## Outcome
 
 The two independent 2015-01-05 through 2026-01-05 JForex acquisitions passed the adjudicated
@@ -72,6 +76,8 @@ Production materialization at repository commit
 same partition and callback counts, `findings=[]`, `raw_evidence_read=false`, and
 `holdout_payload_read=false`.
 
-Exactly two blockers remain: `REGIME_COVERAGE_REVIEW_REQUIRED` and
-`SEALED_HOLDOUT_COMMITMENT_REQUIRED`. All 52 final-holdout partitions remain
-`DO_NOT_READ_OR_MATERIALIZE`.
+At the post-materialization handoff stage, exactly two blockers remained:
+`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Reviewed production
+evidence later closed both. The separate final readiness attestation remains uncreated, and all 52
+final-holdout partitions remain `DO_NOT_READ_OR_MATERIALIZE`. See the
+[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).

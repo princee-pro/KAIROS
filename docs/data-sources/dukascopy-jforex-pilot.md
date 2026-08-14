@@ -1,5 +1,10 @@
 # Dukascopy JForex pilot acquisition contract
 
+> Historical pilot contract. Both pilot acquisitions and all later scalable acquisitions are
+> complete; do not run this exporter or validator again. The commands and approvals below preserve
+> the original evidence procedure, not current authority. See the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 ## Purpose and boundary
 
 This document defines the only approved Dukascopy data handoff for KAIROS Foundation 0.4. It is a

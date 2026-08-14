@@ -1,5 +1,9 @@
 # Dukascopy JForex large acquisition 1 validation
 
+> Historical evidence record. Preserve this failed raw report and passed adjudication unchanged;
+> do not rerun the acquisition, validator, or adjudicator. Current gate status is recorded in the
+> [final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+
 ## Decision
 
 **The first full acquisition is complete and immutable, but its raw quality gate remains failed.**
@@ -101,6 +105,8 @@ acquisition, materialize derived ticks, inspect final-holdout performance, or va
    final evaluation.
 
 The post-materialization handoff received on 2026-08-11 records that gates 1 and 2 subsequently
-passed. Exactly two blockers remain: `REGIME_COVERAGE_REVIEW_REQUIRED` and
-`SEALED_HOLDOUT_COMMITMENT_REQUIRED`. See the
-[post-materialization validation handoff](dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
+passed. At that handoff stage, exactly two blockers remained:
+`REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Reviewed later evidence
+closed both without changing this raw batch's failed status. The final readiness attestation remains
+uncreated. See the
+[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).

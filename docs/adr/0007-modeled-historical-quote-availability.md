@@ -61,6 +61,14 @@ dataset manifest and an explicit performance-research authorization path are imp
 
 The sealed final holdout remains unopened. Checkpoint 0.5 remains locked.
 
+## Subsequent data-gate status received 2026-08-11
+
+The canonical multi-year PRE-HOLDOUT dataset was later materialized and independently validated,
+the frozen descriptive regime policy passed, and the metadata-only SEALED holdout commitment was
+created and independently verified. Those later results do not rewrite this modeled-availability
+decision or make the pilot performance evidence. The separate ADR-0016 final readiness attestation
+remains uncreated, the final holdout remains SEALED, and model promotion remains unauthorized.
+
 ## Consequences
 
 - Historical replay is causal under each declared scenario but does not claim to reconstruct actual
