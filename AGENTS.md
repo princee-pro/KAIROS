@@ -69,11 +69,18 @@ without valid out-of-sample evidence.
   2026-01-05T00:00:00+00:00)`, records `holdout_payload_read=false`, and has file SHA-256
   `16229b6e423ce0bef374d0ff41a1b25e44db1d7bceb969bf7ee26990d7e247e0` and contract
   SHA-256 `361c74f01e5577f0851b94b4d1882c05446960c068d87c8b7ede12595ad81b85`.
-  `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED` are closed.
-  ADR-0016 implements the fixture-tested metadata-only final reconciliation gate, but its real
-  create-once `dukascopy_research_readiness_attestation.v1` has not been created.
-  `performance_research_ready` therefore remains false with exactly one current blocker:
-  `RESEARCH_READINESS_ATTESTATION_REQUIRED`.
+  The final create-once `dukascopy_research_readiness_attestation.v1` was then created at
+  `2026-08-14T19:16:21.514Z` from repository commit
+  `d771e8d8da9bc6e230863bb2999fecc92725b755` and independently reviewed as contract-valid and
+  unchanged. Its file SHA-256 is
+  `b37a1ae2bbfb3998e2b57ea4850c5175c9083ac9df89c35c02e688f6347ee4be`; its contract SHA-256 is
+  `0706ea7b63de2667db0d897c8bc76c91505080bb18e76647a11f3d897975f53c`. All three Foundation
+  blockers are closed, `performance_research_ready=true`, and `performance_research_blockers=[]`
+  only for `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. The 52-partition final holdout
+  remains `SEALED` and unread. `final_holdout_open_authorized`, `predictive_value_established`,
+  `profitable_strategy_established`, `model_promotion_authorized`, `live_trading_authorized`,
+  `broker_connectivity_authorized`, `execution_authorized`, and `capital_deployment_authorized`
+  all remain `false`.
 - Licensed point-in-time data, independent review, and all research gates must pass before model
   promotion or Checkpoint 0.5 work.
 - Preserve point-in-time availability and never use future information in historical features.
@@ -110,16 +117,15 @@ npm run build
 Preserve both full batches, both failed raw validation reports, both passed adjudication reports,
 the adjudicated comparison, three targeted anomaly observations, frozen lineage plan, storage
 route, unchanged Java exporter, verified canonical decision, canonical derived dataset and
-manifest, passed independent validation report, passed regime report, and verified SEALED holdout
-commitment. Do not rerun any acquisition, canonical-materialization preflight, materializer,
-validator, regime review, holdout sealing, or holdout verification, and do not replace or mutate
-any create-once output.
+manifest, passed independent validation report, passed regime report, verified SEALED holdout
+commitment, and completed readiness attestation. Do not rerun any acquisition, materialization or
+readiness gate, and do not replace or mutate any create-once output.
 
-The only current performance-research blocker is `RESEARCH_READINESS_ATTESTATION_REQUIRED`. The
-next work is limited to separate human review of the final committed ADR-0016 implementation,
-frozen pins, exact preflight and attestation commands, approved Windows host, proposed create-once
-destination, and explicit UTC attestation timestamp. Do not run the real readiness attestation
-without that approval, and do not inspect final-holdout payloads. Keep all 52 final-holdout
-partitions SEALED. Do not start another acquisition, run JForex, weaken raw validation, edit or
-delete raw evidence, impute the bad interval, fit or tune a strategy, implement Checkpoint 0.5
-services, open the final holdout, or promote a model without a separate reviewed decision.
+Foundation is closed. The next phase is **KAIROS Intelligence & Performance Research - Phase 1**,
+strictly within `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY` and under a separately reviewed
+work package. Preserve point-in-time availability, deterministic lineage, explicit source
+provenance, causal leakage tests, and evidence-ledger discipline. Do not inspect final-holdout
+payloads; keep all 52 partitions SEALED. Do not run JForex, weaken raw validation, edit or delete
+raw evidence, impute the bad interval, claim predictive value or profitability, promote a model,
+add broker connectivity or execution, deploy capital, or open the final holdout without a separate
+reviewed decision.

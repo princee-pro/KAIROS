@@ -107,6 +107,7 @@ acquisition, materialize derived ticks, inspect final-holdout performance, or va
 The post-materialization handoff received on 2026-08-11 records that gates 1 and 2 subsequently
 passed. At that handoff stage, exactly two blockers remained:
 `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Reviewed later evidence
-closed both without changing this raw batch's failed status. The final readiness attestation remains
-uncreated. See the
-[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+closed both without changing this raw batch's failed status. The final readiness attestation was
+subsequently created and independently reviewed as contract-valid, closing the last Foundation
+blocker only for `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. See the
+[final Foundation closure record](dukascopy-foundation-closure-2026-08-14.md).

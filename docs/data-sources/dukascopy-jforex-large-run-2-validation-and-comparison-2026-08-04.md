@@ -125,5 +125,7 @@ then closed the preflight, derived-materialization, and independent-validation g
 At that handoff stage, `performance_research_ready=false` had exactly two blockers:
 `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Reviewed production
 evidence later closed both while leaving this dated comparison record unchanged. The separate final
-readiness attestation remains uncreated. See the
-[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+readiness attestation was subsequently created and independently reviewed as contract-valid,
+closing the last Foundation blocker only for
+`CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. See the
+[final Foundation closure record](dukascopy-foundation-closure-2026-08-14.md).

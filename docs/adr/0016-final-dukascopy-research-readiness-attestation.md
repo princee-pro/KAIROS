@@ -1,7 +1,8 @@
 # ADR 0016: Final metadata-only Dukascopy research-readiness attestation
 
 Date: 2026-08-11
-Status: Accepted; production attestation not created
+Status: Accepted; production attestation created and independently reviewed
+Production closure reviewed: 2026-08-14
 
 ## Context
 
@@ -13,9 +14,9 @@ holdout payload.
 
 Those immutable artifacts correctly retain the state and blocker list that each recorded at its own
 gate. They must not be edited to manufacture a later aggregate authorization. KAIROS therefore
-needs one explicit final reconciliation before PRE-HOLDOUT performance research can begin. That
-reconciliation must consume metadata only and must not turn a SEALED commitment into permission to
-inspect the final holdout.
+required one explicit final reconciliation before PRE-HOLDOUT performance research could begin.
+That reconciliation had to consume metadata only and could not turn a SEALED commitment into
+permission to inspect the final holdout.
 
 ## Decision
 
@@ -53,14 +54,14 @@ production preflight and create-once writer. The gate:
     the final attestation whose scope is
     `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`.
 
-The proposed production destination is:
+The production destination proposed and separately approved for create-once creation was:
 
 ```text
 D:\KAIROS_PRIVATE\validation\canonical-derived-a050ef31-1133-4afe-b833-aecfc0cb6a1a\research-readiness-attestation.json
 ```
 
-The production preflight is read-only. After separate review of the final committed implementation,
-frozen pins, approved Windows host, and exact command, its future command is:
+The production preflight is read-only. At the implementation checkpoint, its separately reviewed
+command template was:
 
 ```powershell
 uv run --no-sync python -B scripts/preflight_dukascopy_research_readiness.py `
@@ -68,8 +69,8 @@ uv run --no-sync python -B scripts/preflight_dukascopy_research_readiness.py `
   --expected-repository-commit "<FINAL_GATE_COMMIT>"
 ```
 
-The preflight result is not write authority. Only after its output receives independent review and
-the destination plus exact UTC timestamp receive a separate approval may the future writer be run:
+The preflight result is not write authority. At the implementation checkpoint, the writer command
+template required a separately approved destination and exact UTC timestamp:
 
 ```powershell
 uv run --no-sync python -B scripts/attest_dukascopy_research_readiness.py `
@@ -78,8 +79,9 @@ uv run --no-sync python -B scripts/attest_dukascopy_research_readiness.py `
   --attested-at "<APPROVED_UTC_ATTESTATION_TIMESTAMP>"
 ```
 
-Angle-bracket values are unresolved approvals, not defaults. Neither command was run against
-production evidence in the implementation work package.
+Angle-bracket values were unresolved approvals, not defaults. Neither command was run against
+production evidence in the implementation work package. The later approved production run is now
+complete; these templates must not be rerun.
 
 ## Structural holdout exclusion
 
@@ -107,15 +109,46 @@ authorized, or capital may be deployed. The final holdout remains SEALED until a
 irreversible decision made only after all feature, model, strategy, cost, and policy choices are
 frozen.
 
+## Reviewed production closure
+
+The separately approved create-once attestation was created and independently reviewed with these
+non-sensitive results:
+
+| Field | Reviewed result |
+| --- | --- |
+| Artifact contract valid | `true` |
+| Schema version | `dukascopy_research_readiness_attestation.v1` |
+| Readiness scope | `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY` |
+| Attested at | `2026-08-14T19:16:21.514Z` |
+| Attestation repository commit | `d771e8d8da9bc6e230863bb2999fecc92725b755` |
+| Attestation-file SHA-256 | `b37a1ae2bbfb3998e2b57ea4850c5175c9083ac9df89c35c02e688f6347ee4be` |
+| Attestation-contract SHA-256 | `0706ea7b63de2667db0d897c8bc76c91505080bb18e76647a11f3d897975f53c` |
+| Artifact unchanged after review | `true` |
+| Performance research ready | `true` |
+| Performance research blockers | `[]` |
+| Holdout status | `SEALED` |
+| Holdout payload read | `false` |
+
+The independent review also confirmed `validation_passed=true` for 522 partitions and 280,870,803
+callbacks, `regime_coverage_passed=true` with empty underrepresented regimes and findings, and the
+52-partition commitment verified and unchanged. `final_holdout_open_authorized`,
+`predictive_value_established`, `profitable_strategy_established`, `model_promotion_authorized`,
+`live_trading_authorized`, `broker_connectivity_authorized`, `execution_authorized`, and
+`capital_deployment_authorized` all remain `false`.
+
 ## Consequences and stop conditions
 
-- `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED` are closed by reviewed
-  evidence; `RESEARCH_READINESS_ATTESTATION_REQUIRED` remains open until the real attestation is
-  separately created and accepted.
-- An absent destination is required. Any partial, unexpected, or concurrent artifact must remain
-  untouched for reviewed recovery.
+- `REGIME_COVERAGE_REVIEW_REQUIRED`, `SEALED_HOLDOUT_COMMITMENT_REQUIRED`, and
+  `RESEARCH_READINESS_ATTESTATION_REQUIRED` are closed by reviewed evidence.
+- `performance_research_ready=true` and `performance_research_blockers=[]` apply only within
+  `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`.
+- The create-once artifact must remain untouched; it must not be overwritten, replaced, repaired,
+  regenerated, or rerun.
 - A failed preflight or writer stops the transition. It does not authorize evidence mutation,
   rerunning an upstream gate, changing the frozen policy, or trying a second destination.
-- This decision implements and fixture-tests the mechanism. It does not run the production
-  preflight or writer, begin model fitting, open the final holdout, implement Checkpoint 0.5, or
-  establish a trading edge.
+- The implementation work package only implemented and fixture-tested the mechanism. The later
+  approved attestation is complete, but it did not begin model fitting, open the final holdout,
+  implement Checkpoint 0.5, or establish a trading edge.
+
+The immutable non-sensitive closure facts are recorded in the
+[Foundation closure record](../data-sources/dukascopy-foundation-closure-2026-08-14.md).

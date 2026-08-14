@@ -3,9 +3,11 @@
 ## Purpose and boundary
 
 Foundation 0.4 provides a deterministic framework for testing research candidates without leaking
-future information. It does not train or promote a market model from the checked-in synthetic data.
-Promotion remains blocked until a licensed, point-in-time dataset passes the existing provenance and
-quality gates and produces credible after-cost out-of-sample evidence.
+future information. The production Foundation gates are complete, and the canonical pre-holdout
+dataset is ready only for a separately scoped performance-research package. No predictive value,
+profitable strategy, or promotion right has been established. The checked-in synthetic data still
+cannot promote a model, and any candidate must produce credible after-cost out-of-sample evidence
+under the existing provenance, quality, uncertainty, and review gates.
 
 ## Information-time contract
 
@@ -87,8 +89,47 @@ coverage, and transparent after-cost baselines to pass a separately reviewed pol
 does not authorize broker connectivity, paper execution, or live capital.
 
 The production materialization, independent validation, passed ADR-0014 report, and verified
-ADR-0015 commitment do not change the sealed-holdout or promotion boundaries. They close the two
-upstream blockers, but the separate ADR-0016 create-once readiness attestation has not been created.
-Until it passes and is accepted, `performance_research_ready` remains false with
-`RESEARCH_READINESS_ATTESTATION_REQUIRED`, and no production fitting or tuning may begin. Even a
-future pass authorizes only a new, separately scoped PRE-HOLDOUT research work package.
+ADR-0015 commitment do not change the sealed-holdout or promotion boundaries. The final
+`dukascopy_research_readiness_attestation.v1` was created at `2026-08-14T19:16:21.514Z` from
+repository commit `d771e8d8da9bc6e230863bb2999fecc92725b755` and independently reviewed
+contract-valid and unchanged. Its file SHA-256 is
+`b37a1ae2bbfb3998e2b57ea4850c5175c9083ac9df89c35c02e688f6347ee4be`; its contract SHA-256 is
+`0706ea7b63de2667db0d897c8bc76c91505080bb18e76647a11f3d897975f53c`.
+
+All three Foundation blockers are closed. `performance_research_ready=true` with
+`performance_research_blockers=[]` only for
+`CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. It does not authorize a final-holdout opening,
+model promotion, paper or live execution, broker connectivity, capital deployment, or a claim of
+predictive value or profitability. The
+[final Foundation closure record](data-sources/dukascopy-foundation-closure-2026-08-14.md) preserves
+the non-sensitive reviewed facts. The final 52-partition holdout remains SEALED and untouched.
+
+## Relationship to Intelligence & Performance Research — Phase 1
+
+Phase 1 is design-only at this checkpoint. Its point-in-time information architecture must carry
+`event_time`, `available_time`, and `ingested_time`, handle revisions explicitly, and preserve
+source identity and provenance. A deterministic multi-horizon state engine may be specified for
+tick, second, minute, and hour views, but every rolling window and derived state must remain causal.
+
+The causal feature registry must bind each feature ID/version to source dependencies, availability
+rule, lookback, transformation, missing-data rule, leakage tests, and lineage hash. A benchmark
+library must establish causal persistence, historical-conditional, simple time-series,
+linear/logistic, and carefully specified momentum/reversion controls before sophisticated models;
+none is assumed to have an edge.
+
+Research evaluations must append forecasts, evidence, versions, regimes, probabilities,
+uncertainty, horizons, later outcomes, errors, calibration, experiments, promotion/rejection,
+postmortems, and drift to the Research Journal and Evidence Ledger. Error review uses the versioned
+mistake taxonomy, and future external intelligence requires source reputation, licensing,
+availability, revision, latency, and health contracts.
+
+Champion and challenger snapshots remain immutable and use identical evidence and evaluation
+windows. Promotion requires explicit review of calibration, drift, realistic costs, and a
+robustness package covering bootstrap and sensitivity analysis plus heavy-tail, spread, latency,
+liquidity, volatility, structural-break, and regime stresses. No failure may trigger silent model
+modification or automatic promotion.
+
+Future live paper observation may record forward inputs and journaled forecasts only after separate
+review. It cannot access a broker, automate execution, move capital, or open the final holdout by
+implication. Any final-holdout use remains a later, separately reviewed irreversible decision after
+the entire research specification and all choices are frozen.

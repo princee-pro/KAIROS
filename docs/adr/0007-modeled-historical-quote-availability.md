@@ -67,7 +67,10 @@ The canonical multi-year PRE-HOLDOUT dataset was later materialized and independ
 the frozen descriptive regime policy passed, and the metadata-only SEALED holdout commitment was
 created and independently verified. Those later results do not rewrite this modeled-availability
 decision or make the pilot performance evidence. The separate ADR-0016 final readiness attestation
-remains uncreated, the final holdout remains SEALED, and model promotion remains unauthorized.
+was subsequently created and independently reviewed as contract-valid, closing the final Foundation
+blocker only for `CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. The final holdout remains
+SEALED, and model promotion remains unauthorized. See the
+[final Foundation closure record](../data-sources/dukascopy-foundation-closure-2026-08-14.md).
 
 ## Consequences
 

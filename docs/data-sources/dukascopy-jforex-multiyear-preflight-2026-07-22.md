@@ -148,5 +148,7 @@ Those instructions record the boundary before materialization authorization and 
 request to rerun either entry point. The production dataset and independent validation later passed;
 at the later materialization-handoff stage only `REGIME_COVERAGE_REVIEW_REQUIRED` and
 `SEALED_HOLDOUT_COMMITMENT_REQUIRED` remained. Reviewed production evidence subsequently closed
-both. The separate final readiness attestation remains uncreated. See the
-[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+both. The separate final readiness attestation was subsequently created and independently reviewed
+as contract-valid, closing the last Foundation blocker only for
+`CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. See the
+[final Foundation closure record](dukascopy-foundation-closure-2026-08-14.md).

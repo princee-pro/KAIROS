@@ -8,6 +8,24 @@ review, holdout sealing, or holdout verification. Private JSON artifacts and tic
 outside Git. Except for the explicitly approved holdout seal time below, the receipt date is not an
 inferred execution timestamp.
 
+## Subsequent Foundation closure - reviewed 2026-08-14
+
+This file preserves the 2026-08-11 checkpoint below. A later separately approved create-once
+`dukascopy_research_readiness_attestation.v1` was created at `2026-08-14T19:16:21.514Z` from
+repository commit `d771e8d8da9bc6e230863bb2999fecc92725b755` and independently reviewed as
+contract-valid and unchanged. Its file SHA-256 is
+`b37a1ae2bbfb3998e2b57ea4850c5175c9083ac9df89c35c02e688f6347ee4be`; its contract SHA-256 is
+`0706ea7b63de2667db0d897c8bc76c91505080bb18e76647a11f3d897975f53c`.
+
+All three Foundation blockers are now `CLOSED`, `performance_research_ready=true`, and
+`performance_research_blockers=[]` only for
+`CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. The final 52-partition holdout remains `SEALED`;
+`holdout_payload_read=false`, and all holdout-open, predictive-value, profitability, model-promotion,
+live-trading, broker-connectivity, execution, and capital-deployment authorizations remain `false`.
+See the immutable non-sensitive
+[Foundation closure record](dukascopy-foundation-closure-2026-08-14.md). The remaining sections
+continue to state what was true at the earlier 2026-08-11 checkpoint and are not current status.
+
 ## Production regime-coverage outcome
 
 | Field | Reviewed result |
@@ -61,9 +79,9 @@ unchanged. This closes `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. `SEALED` is a gover
 permission to open, stat, hash, sample, decompress, chart, materialize, fit against, or otherwise
 consume a final-holdout tick payload.
 
-## Reconciled blocker state
+## Reconciled blocker state at the 2026-08-11 checkpoint
 
-The two upstream blockers are closed:
+At that checkpoint, the two upstream blockers were closed:
 
 ```text
 REGIME_COVERAGE_REVIEW_REQUIRED = CLOSED
@@ -72,24 +90,25 @@ SEALED_HOLDOUT_COMMITMENT_REQUIRED = CLOSED
 
 The immutable dataset manifest, independent validation report, regime report, and commitment retain
 the state each recorded at its own gate and must not be edited to manufacture a later status.
-Repository-wide authorization has not yet transitioned to ready because the final create-once
-`dukascopy_research_readiness_attestation.v1` has not been created. The current status is therefore:
+Repository-wide authorization had not yet transitioned to ready because the final create-once
+`dukascopy_research_readiness_attestation.v1` had not been created. The status at that checkpoint
+was therefore:
 
 ```text
 performance_research_ready = false
 performance_research_blockers = [RESEARCH_READINESS_ATTESTATION_REQUIRED]
 ```
 
-ADR-0016 implements a strict metadata-only reconciliation gate for that final transition. Its
-production preflight and writer have not run in this work package. Their proposed output remains
-subject to separate review and approval:
+ADR-0016 implemented a strict metadata-only reconciliation gate for that final transition. Its
+production preflight and writer had not run in that work package. Their then-proposed output
+remained subject to separate review and approval:
 
 ```text
 D:\KAIROS_PRIVATE\validation\canonical-derived-a050ef31-1133-4afe-b833-aecfc0cb6a1a\research-readiness-attestation.json
 ```
 
-A future passing attestation may mean only that the canonical PRE-HOLDOUT development dataset is
-authorized for the next performance-research work package. It cannot authorize final-holdout
+The later passing attestation means only that the canonical PRE-HOLDOUT development dataset is
+authorized for the next performance-research work package. It does not authorize final-holdout
 opening, establish predictive value or profitability, promote a model, connect a broker, submit an
 order, execute a trade, or deploy capital.
 
@@ -98,8 +117,7 @@ order, execute a trade, or deploy capital.
 - Do not rerun any completed production acquisition or evidence gate.
 - Do not delete, overwrite, repair, or replace any create-once artifact.
 - Do not open or inspect any final-holdout tick payload; all 52 partitions remain SEALED.
-- Do not run the real readiness attestation until its final commit, pins, commands, host,
-  destination, and UTC attestation timestamp receive separate human approval.
+- Do not rerun the completed readiness attestation.
 - Do not begin model fitting or the next intelligence/research phase in this work package.
 
 Related records:
@@ -108,3 +126,4 @@ Related records:
 - [ADR-0014](../adr/0014-causal-regime-coverage-gate.md)
 - [ADR-0015](../adr/0015-metadata-only-sealed-holdout-commitment.md)
 - [ADR-0016](../adr/0016-final-dukascopy-research-readiness-attestation.md)
+- [Foundation closure record](dukascopy-foundation-closure-2026-08-14.md)

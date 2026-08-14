@@ -78,6 +78,8 @@ same partition and callback counts, `findings=[]`, `raw_evidence_read=false`, an
 
 At the post-materialization handoff stage, exactly two blockers remained:
 `REGIME_COVERAGE_REVIEW_REQUIRED` and `SEALED_HOLDOUT_COMMITMENT_REQUIRED`. Reviewed production
-evidence later closed both. The separate final readiness attestation remains uncreated, and all 52
-final-holdout partitions remain `DO_NOT_READ_OR_MATERIALIZE`. See the
-[final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md).
+evidence later closed both. The separate final readiness attestation was subsequently created and
+independently reviewed as contract-valid, closing the last Foundation blocker only for
+`CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. All 52 final-holdout partitions remain
+`DO_NOT_READ_OR_MATERIALIZE`. See the
+[final Foundation closure record](dukascopy-foundation-closure-2026-08-14.md).

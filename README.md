@@ -5,7 +5,7 @@ selective EUR/USD strategy can produce positive expected value **after** spread,
 financing, uncertainty, and risk limits. It does not promise profit and it is not allowed to trade
 live in this phase.
 
-## Current checkpoint: Foundation 0.4
+## Current checkpoint: Foundation 0.4 complete
 
 This repository currently contains:
 
@@ -46,8 +46,8 @@ This repository currently contains:
   conservative treatment of the two UTC dates touched by the registered quarantine;
 - an ADR-0015 metadata-only production holdout commitment, created SEALED and independently
   verified unchanged without opening, resolving, statting, or hashing a final-holdout tick payload;
-- an ADR-0016 metadata-only final readiness preflight and create-once attestation writer, implemented
-  and fixture-tested but not run against the production evidence;
+- an ADR-0016 metadata-only final readiness attestation, created once and independently reviewed as
+  contract-valid and unchanged, authorizing only canonical pre-holdout performance research;
 - a responsive React/TypeScript research console with overview, quality, replay, risk-sandbox,
   simulator, walk-forward, and evidence-gate views;
 - architecture decisions that explicitly prohibit broker/live-trading work at this stage.
@@ -192,7 +192,7 @@ quarantine. It does not materialize a new tick dataset, open holdout tick files,
 pass, or authorize performance research. See
 [`ADR-0010`](docs/adr/0010-pre-holdout-logical-lineage-freeze.md).
 
-## Reviewed production gates and future readiness attestation
+## Reviewed production gates and completed readiness attestation
 
 Reviewed external evidence records that the ADR-0014 production regime review passed at repository
 commit `a6bb2cb45b2ce3f631652d599b46ad04a86341c7`. It covers 3,128 daily observations over
@@ -215,39 +215,24 @@ the [final Foundation reconciliation](docs/data-sources/dukascopy-final-foundati
 
 ADR-0016 implements a final metadata-only reconciliation. It reads only the frozen policy, canonical
 dataset manifest, validation report, regime report, and one-record SEALED commitment. Its public
-entry points accept no tick, partition, raw, feature, label, strategy, trade, or P&L path. The real
-production preflight and create-once writer were not run in this work package. Their only proposed
-output is:
+entry points accept no tick, partition, raw, feature, label, strategy, trade, or P&L path. The
+separately approved create-once production attestation was created at
+`2026-08-14T19:16:21.514Z` from exact repository commit
+`d771e8d8da9bc6e230863bb2999fecc92725b755`. Independent post-creation review found the
+`dukascopy_research_readiness_attestation.v1` contract valid and the artifact unchanged. The file
+SHA-256 is `b37a1ae2bbfb3998e2b57ea4850c5175c9083ac9df89c35c02e688f6347ee4be`; the contract SHA-256
+is `0706ea7b63de2667db0d897c8bc76c91505080bb18e76647a11f3d897975f53c`.
 
-```text
-D:\KAIROS_PRIVATE\validation\canonical-derived-a050ef31-1133-4afe-b833-aecfc0cb6a1a\research-readiness-attestation.json
-```
-
-After separate human review of the final committed implementation, exact command, frozen pins,
-approved Windows host, and destination, the future read-only preflight command is:
-
-```powershell
-uv run --no-sync python -B scripts/preflight_dukascopy_research_readiness.py `
-  --repository-root "." `
-  --expected-repository-commit "<FINAL_GATE_COMMIT>"
-```
-
-The preflight is not write authority. Only after its output is independently reviewed and the exact
-UTC attestation time is separately approved may the future create-once command be run:
-
-```powershell
-uv run --no-sync python -B scripts/attest_dukascopy_research_readiness.py `
-  --repository-root "." `
-  --expected-repository-commit "<FINAL_GATE_COMMIT>" `
-  --attested-at "<APPROVED_UTC_ATTESTATION_TIMESTAMP>"
-```
-
-Angle-bracket values are unresolved approvals, not defaults. Until that real attestation is created
-and accepted, `performance_research_ready=false` with the single current blocker
-`RESEARCH_READINESS_ATTESTATION_REQUIRED`. Even a future passing attestation authorizes only the
-canonical PRE-HOLDOUT dataset for the next research work package. It does not open the final
-holdout, establish predictive value or profitability, promote a model, connect a broker, authorize
-execution, or deploy capital. See [`ADR-0016`](docs/adr/0016-final-dukascopy-research-readiness-attestation.md).
+All three Foundation blockers are now closed, `performance_research_ready=true`, and
+`performance_research_blockers=[]` for the narrow scope
+`CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`. This does not open the final holdout or
+establish predictive value or profitability. `final_holdout_open_authorized`,
+`predictive_value_established`, `profitable_strategy_established`, `model_promotion_authorized`,
+`live_trading_authorized`, `broker_connectivity_authorized`, `execution_authorized`, and
+`capital_deployment_authorized` all remain `false`. The final 52-partition holdout remains `SEALED`,
+with `holdout_payload_read=false` and `holdout_action=DO_NOT_READ_OR_MATERIALIZE`. Do not rerun the
+attestation. See [`ADR-0016`](docs/adr/0016-final-dukascopy-research-readiness-attestation.md) and the
+[Foundation closure record](docs/data-sources/dukascopy-foundation-closure-2026-08-14.md).
 
 ## Run the cost-aware golden scenario
 
@@ -305,8 +290,9 @@ tools/dukascopy-jforex/ historical-only official-API pilot and partitioned expor
 
 ## Next approved work
 
-Foundation 0.4 mechanics are complete. The canonical pre-holdout Dukascopy dataset has been
-materialized and independently validated, but performance research remains evidence-gated.
+Foundation 0.4 is complete. The canonical pre-holdout Dukascopy dataset has been materialized,
+independently validated, and narrowly authorized for the next performance-research phase by the
+completed readiness attestation.
 Dukascopy Support supplied written permission on 2026-07-21 for the private research uses described
 by the user and directed the project to its official JForex Strategy API. Two private one-week API
 acquisitions passed the technical contract on 2026-07-22 and returned byte-identical tick payloads;
@@ -360,16 +346,17 @@ report SHA-256 is
 `ebf217d4a6d5154022a5e5b7616c6f2de9887121a4dc85dd402d728ce7cc13aa`. See the
 [`post-materialization validation record`](docs/data-sources/dukascopy-canonical-materialization-validation-handoff-2026-08-11.md).
 
-The separately reviewed ADR-0014 production regime report passed, and the ADR-0015 commitment was
-created SEALED and independently verified unchanged. Those two prior blockers are closed. The real
-ADR-0016 readiness attestation has not been created, so `performance_research_ready` remains `false`
-with only `RESEARCH_READINESS_ATTESTATION_REQUIRED`. The next step is limited to separate human
-review of the final commit, frozen pins, exact preflight and writer commands, approved Windows host,
-proposed destination, and UTC attestation time. It must not open the 52-week final holdout.
-Checkpoint 0.5 remains locked, and none of the completed data gates or the unrun readiness mechanism
-establishes a trading edge. A
-design-only, non-authorizing proposal for a future append-only research journal and evidence ledger
-is recorded in
+The separately reviewed ADR-0014 production regime report passed, the ADR-0015 commitment was
+created SEALED and independently verified unchanged, and the ADR-0016 production readiness
+attestation was created once and independently reviewed as contract-valid and unchanged. All three
+Foundation blockers are closed. `performance_research_ready=true` and
+`performance_research_blockers=[]` apply only to
+`CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`; they do not establish a trading edge or authorize
+the final holdout, model promotion, broker connectivity, execution, or capital deployment. The next
+work package is **KAIROS Intelligence & Performance Research - Phase 1**, beginning with causal,
+point-in-time research architecture and strong transparent benchmarks. It must not open the
+52-partition final holdout. The design-only, non-authorizing proposal for a future append-only
+research journal and evidence ledger is recorded in
 [`RESEARCH_JOURNAL_EVIDENCE_LEDGER_DESIGN.md`](docs/RESEARCH_JOURNAL_EVIDENCE_LEDGER_DESIGN.md).
 The approved interval, capacity, evidence, and holdout roles remain recorded in the
 [`multi-year preflight`](docs/data-sources/dukascopy-jforex-multiyear-preflight-2026-07-22.md).

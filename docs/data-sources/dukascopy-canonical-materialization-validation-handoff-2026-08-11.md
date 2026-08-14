@@ -7,7 +7,7 @@ handoff received on 2026-08-11. The date is the handoff receipt date; this docum
 or assert the execution time of either external operation. Private paths, payloads, manifests, and
 report contents remain outside Git.
 
-## Subsequent final Foundation reconciliation
+## Subsequent Foundation reconciliation and closure
 
 Reviewed external evidence later received on 2026-08-11 records that the ADR-0014 production regime
 review passed and the ADR-0015 SEALED commitment was created and independently verified unchanged.
@@ -17,8 +17,11 @@ reviewed hashes are recorded in the
 
 The remainder of this document preserves the state reported by the original materialization handoff
 and the implementation-only follow-up. Its historical `performance_research_ready=false` and two
-then-open blockers must not be rewritten. No real ADR-0016 readiness attestation has yet been
-created, and no statement below is authority to rerun a completed production gate.
+then-open blockers must not be rewritten. The ADR-0016 readiness attestation was subsequently
+created and independently reviewed as contract-valid, closing the last Foundation blocker only for
+`CANONICAL_PRE_HOLDOUT_PERFORMANCE_RESEARCH_ONLY`; current status is recorded in the
+[final Foundation closure record](dukascopy-foundation-closure-2026-08-14.md). No statement below is
+authority to rerun a completed production gate.
 
 ## Verified outcome
 
@@ -102,4 +105,5 @@ Related records:
 - [ADR-0015](../adr/0015-metadata-only-sealed-holdout-commitment.md)
 - [ADR-0016](../adr/0016-final-dukascopy-research-readiness-attestation.md)
 - [Final Foundation reconciliation](dukascopy-final-foundation-reconciliation-2026-08-11.md)
+- [Final Foundation closure](dukascopy-foundation-closure-2026-08-14.md)
 - [Read-only preflight record](dukascopy-canonical-materialization-preflight-2026-08-08.md)
