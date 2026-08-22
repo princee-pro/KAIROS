@@ -1,0 +1,23 @@
+{
+  "nodes": [
+    {"id":"hub","type":"file","file":"Projects/KAIROS/KAIROS - Project Hub.md","x":0,"y":0,"width":420,"height":300},
+    {"id":"state","type":"file","file":"Projects/KAIROS/KAIROS - Current State.md","x":520,"y":-360,"width":420,"height":300},
+    {"id":"timeline","type":"file","file":"Projects/KAIROS/KAIROS - Timeline.md","x":520,"y":0,"width":420,"height":300},
+    {"id":"arch","type":"file","file":"Projects/KAIROS/KAIROS - Architecture and Principles.md","x":520,"y":360,"width":420,"height":300},
+    {"id":"adr","type":"file","file":"Projects/KAIROS/KAIROS - Decisions and ADR Map.md","x":-520,"y":-360,"width":420,"height":300},
+    {"id":"incidents","type":"file","file":"Projects/KAIROS/KAIROS - Bugs Incidents and Recoveries.md","x":-520,"y":0,"width":420,"height":300},
+    {"id":"handoff","type":"file","file":"Projects/KAIROS/KAIROS - Agent Handoff.md","x":-520,"y":360,"width":420,"height":300},
+    {"id":"sources","type":"file","file":"Projects/KAIROS/KAIROS - Source Map.md","x":0,"y":460,"width":420,"height":300}
+  ],
+  "edges": [
+    {"id":"e1","fromNode":"hub","fromSide":"right","toNode":"state","toSide":"left"},
+    {"id":"e2","fromNode":"hub","fromSide":"right","toNode":"timeline","toSide":"left"},
+    {"id":"e3","fromNode":"hub","fromSide":"right","toNode":"arch","toSide":"left"},
+    {"id":"e4","fromNode":"adr","fromSide":"right","toNode":"hub","toSide":"left"},
+    {"id":"e5","fromNode":"incidents","fromSide":"right","toNode":"hub","toSide":"left"},
+    {"id":"e6","fromNode":"handoff","fromSide":"right","toNode":"hub","toSide":"left"},
+    {"id":"e7","fromNode":"hub","fromSide":"bottom","toNode":"sources","toSide":"top"},
+    {"id":"e8","fromNode":"incidents","fromSide":"top","toNode":"adr","toSide":"bottom"},
+    {"id":"e9","fromNode":"state","fromSide":"bottom","toNode":"timeline","toSide":"top"}
+  ]
+}
